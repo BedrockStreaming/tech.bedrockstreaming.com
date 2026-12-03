@@ -133,6 +133,16 @@ Measured with the canary header on 21 October, the first layout call on Instance
 
 On 4 November our infrastructure team looked at CPU on Instance B. PHP used about 250 vCPU at full load. Go, at 50% of the traffic, used about 60, so 120 at most at full load. It also scaled up quickly without overshooting, which had been one of our bets.
 
+To see the whole day, we took one weekday per stack from New Relic: Thursday 22 October, when PHP still served everything, and Thursday 19 November, two weeks after Go reached 100%. We summed the CPU of every BFF container on each instance, cron jobs left out, in half hour steps.
+
+![CPU cores used by the BFF over one day on each instance, PHP on 22 October against Go on 19 November. Go uses about a third of what PHP used.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/7-cpu-day.svg)
+
+Across the three instances, the BFF used 326 cores on average on the PHP day and 110 on the Go day. The evening peak shows it best: on Instance A, PHP climbed to 582 cores, and Go stopped at 172.
+
+![Average and peak CPU cores per instance on the same two days. Instance A 183 average and 582 peak on PHP, 51 and 172 on Go. Instance B 60 and 183 on PHP, 27 and 80 on Go. Instance C 83 and 250 on PHP, 32 and 84 on Go.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/8-cpu-summary.svg)
+
+Traffic was not exactly the same on the two days, so read these as orders of magnitude rather than a benchmark.
+
 Our FinOps team compares every month with a PHP baseline frozen in September, on the same scope, with the AWS bill for caches and data and New Relic for request counts. November is provisional until the bill closes around 7 December.
 
 ![Own stack cost per million requests in USD: Instance A 5.29 on PHP against 2.73 on Go, Instance B 5.30 against 2.12, Instance C 4.92 against 1.39.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/5-cost.svg)
