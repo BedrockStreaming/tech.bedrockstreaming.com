@@ -13,7 +13,7 @@ On 16 September we started planning a rewrite of our gateway from PHP to Go. On 
 
 The gateway is our BFF, the backend every Bedrock app calls to build its screens. It runs as three production instances, which we call Instance A, B and C here, and in November it answered about 2.7 billion origin requests. The old code was PHP on Symfony.
 
-Agents wrote most of the Go. Claude models coordinated and implemented, GPT and Codex reviewed every pull request, and people kept the calls on traffic, rollbacks, secrets and production rights. By 16 November the new repository had 507 merged pull requests, 361 deployments and 72 release tags. By the end of October the agents had cost about $19,000 in tokens, and our lead engineer had been spending around two hours a day on the project.
+Agents wrote most of the Go. Claude models coordinated and implemented, GPT and Codex reviewed every pull request, and people kept the calls on traffic, rollbacks, secrets and production rights. By 16 November the new repository had 507 merged pull requests, 361 deployments and 72 release tags. From the first planning day to 100% of traffic, the agents cost about $45,000 in tokens, and our lead engineer spent around two hours a day on the project.
 
 Production still found what the tests could not. A cache filled up in minutes and the Go runtime sized itself to a 96 core node. On the second day of real traffic, a user id format locked operator set top boxes out. Those stories are in here too.
 
@@ -31,7 +31,7 @@ From 16 to 23 September nobody wrote Go. Four models argued over how to split th
 
 The agents read the PHP code in parallel, without write access, and every fact in their reports had to cite a file and a line. By the end of the week we had mapped 612 Behat scenarios and 573 PHPUnit tests, listed 78 prerequisites with an owner each, and written 46 documents. The first of them was a page of 15 rules the agents are not allowed to change.
 
-That week took 4 to 6 hours of human review and about $2,100 of tokens. We spent our review time on the plan and left the rest to the agents.
+That week took 4 to 6 hours of human review and about $1,500 of tokens. We spent our review time on the plan and left the rest to the agents.
 
 ## Let PHP write the tests
 
@@ -82,7 +82,7 @@ The plan had eight sequential steps, each ending with a human review. That meant
 
 On 6 October, twelve feature families were built in parallel. At two in the morning on the 7th the whole client API was on one branch, with 1,852 of 1,857 visible cases green and all 411 hidden cases green. The five failures were known in advance, and the remaining platforms followed on the 7th.
 
-The run cost about $6,000 in tokens. Each unit cost roughly what it would have on its own, and they all ran at the same time.
+The 6th and 7th cost about $4,500 in tokens together. Each unit cost roughly what it would have on its own, and they all ran at the same time.
 
 ## Production, behind a header
 
@@ -180,6 +180,29 @@ At the peak, 570,000 users were connected at once. The BFF ran on 1,700 Go pods 
 The remaining errors came from losing pods, not from the code. In run #6, 99% of about 42,000 errors came right after a pod loss, 78% of them from Spot reclaims and 21% from Karpenter consolidation. What stopped us going further was the AWS account itself: at 10:04 only 8 free IPs were left in the VPC, and the Spot vCPU quota had run out at 08:49.
 
 Go showed its own next limits too. In run #6 its CPU sat at 83 to 84% against a 60% target, and p99 went from 852 to 1,031 ms across runs #4 to #6, above the 800 ms stop criterion. The Valkey cache is bound by network: every read goes to the replicas while the primaries stay idle.
+
+## What did the agents cost?
+
+Our internal AI usage dashboard records spend per person, per day and per provider. For the two engineers of the squad, from 16 September to 5 November, it shows $44,776: $21,222 of Claude, $23,520 of OpenAI and $34 of Cursor.
+
+| Phase | Dates | Spend |
+| --- | --- | --- |
+| Plan | 16 to 24 September | $1,508 |
+| Proof of concept | 25 September to 5 October | $1,247 |
+| Implementation, up to staging | 6 to 13 October | $12,900 |
+| Production, stabilisation and rollout | 14 October to 5 November | $29,121 |
+
+Writing the code was the cheap part. Once the service was live there was no plan to follow, and the agents spent their tokens investigating real behaviour. OpenAI, which reviews every issue and every pull request, makes up two thirds of that last phase. From 6 to 27 November, with releases still shipping almost daily, the two engineers spent another $25,170, mostly on OpenAI.
+
+The dashboard counts everything each person ran, so a share of it went to work other than bff-go. Our lead engineer estimates that a strong model orchestrating smaller ones could have done the same work for up to ten times less. His own time was about 50 hours between 16 September and 14 October.
+
+## From one squad to a factory
+
+What worked on the BFF is now going into our software factory, Pandai, so that other squads can work the same way without rebuilding the setup. A Jira ticket, or a spec written in the factory, goes to an implementation agent running the Claude Agent SDK on Bedrock AgentCore. A different model reviews the pull request, and the review rounds go on until it approves. A person merges, the repository's own CI deploys, and New Relic watches what happens after.
+
+Each squad brings its repositories and its documentation. The factory indexes them every night into a knowledge base that its agents search and cite in their work. For a feature that has no tickets yet, a "grill me" agent interviews the product owner and proposes the epic, then the tickets for each repository.
+
+Since 19 November the factory runs in production for any squad that plugs in. It is still an experiment. With our Agentic Platform and Infrastructure teams we are building the platform the whole company will use, and a squad that tightens its documentation and its test harness on the factory today will have less to do when that platform arrives.
 
 ## What's next
 
