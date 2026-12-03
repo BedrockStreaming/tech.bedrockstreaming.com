@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Rewriting our gateway from PHP to Go with agents"
-description: "How we rewrote our BFF gateway from PHP to Go with an agent workforce built on Claude and GPT: tests recorded from PHP, locks on the tests, a ramp from 1% to 100% in nine days, what broke in production, and what the numbers show a month later."
+description: "We rewrote our BFF gateway from PHP to Go in seven weeks, with Claude and GPT agents writing most of the code. How we organised the agents, how the rollout went, what broke in production, what the load test showed and what it cost."
 author: [v_valot]
 language: en
 date: 2026-12-03
@@ -9,166 +9,133 @@ permalink: /2026/12/03/rewriting-a-gateway-from-php-to-go-with-agents.html
 topics: [backend, architecture, ai, practices]
 ---
 
-On 16 September we started planning the rewrite of our gateway from PHP to Go. On 5 November, every tenant was served by it.
+On 16 September we started planning a rewrite of our gateway from PHP to Go. On 5 November, Go was serving all of its traffic.
 
-The gateway is the BFF, the service every Bedrock app calls to get its screens: home, catalogue, live, search. It serves three production tenants, which I call Tenant A, B and C in this article, and it handled about 2.7 billion origin requests in November. The old version was PHP on Symfony.
+The gateway is our BFF, the backend every Bedrock app calls to build its screens. It runs as three production instances, which we call Instance A, B and C here, and in November it answered about 2.7 billion origin requests. The old code was PHP on Symfony.
 
-Agents wrote most of the Go. Here is the scale, as of 16 November:
+Agents wrote most of the Go. Claude models coordinated and implemented, GPT and Codex reviewed every pull request, and people kept the calls on traffic, rollbacks, secrets and production rights. By 16 November the new repository had 507 merged pull requests, 361 deployments and 72 release tags. By the end of October the agents had cost about $19,000 in tokens, and our lead engineer had been spending around two hours a day on the project.
 
-- 507 merged pull requests, 361 deployments and 72 release tags
-- 2,306 test cases recorded from PHP, 20% of them hidden from the agents writing the code
-- about $19,000 in tokens by 29 October, Claude and OpenAI together
-- about two hours a day of our lead engineer's time during the build
-
-Not everything went well. A cache filled up in minutes, the Go runtime sized itself to a 96 core node, and one user id format locked operator set top boxes out. This is the whole story, those parts included.
+Production still found what the tests could not. A cache filled up in minutes and the Go runtime sized itself to a 96 core node. On the second day of real traffic, a user id format locked operator set top boxes out. Those stories are in here too.
 
 ## Why not the slow way?
 
-Our first plan was a strangler: a Go proxy in front of PHP, taking routes over one at a time. It is the safe plan, and the slow one.
+The first plan was a strangler: a Go proxy in front of PHP, taking over routes one by one. Safe, and slow.
 
-In July we picked the other path. Let agents rewrite the whole service as it is, behaviour for behaviour, and redesign the architecture afterwards, on top of Go.
+In July we chose to have agents rewrite the whole service as it was, behaviour for behaviour, and to leave the redesign for later, once the code was in Go. Before starting, we wrote down what could go wrong. Product work might slip, the tests might miss regressions, and the squad would end up owning code that none of them had written.
 
-We wrote the risks down before starting. Product work could slip. The tests might not protect us. Nobody on the squad would have typed the code they were going to own.
-
-One rule kept the scope small. Go reproduces what PHP answers, and improvements wait.
+To keep the scope small we set one rule: Go returns what PHP returns. Improvements wait.
 
 ## A week with no code
 
-From 16 to 23 September we wrote no Go. Four models argued about how to split the work, and every critique they raised was checked against the PHP source before it changed the plan.
+From 16 to 23 September nobody wrote Go. Four models argued over how to split the work, and we checked each of their critiques against the PHP source before it changed anything in the plan.
 
-The agents explored the PHP code in parallel, without write access. Every fact in their reports carried a file and a line number.
+The agents read the PHP code in parallel, without write access, and every fact in their reports had to cite a file and a line. By the end of the week we had mapped 612 Behat scenarios and 573 PHPUnit tests, listed 78 prerequisites with an owner each, and written 46 documents. The first of them was a page of 15 rules the agents are not allowed to change.
 
-At the end of the week we had:
-
-- 612 Behat scenarios and 573 PHPUnit tests mapped
-- 78 prerequisites, each with an owner
-- 46 documents
-- a page of 15 rules the agents may not change
-
-It took 4 to 6 hours of human review and about $2,100 of tokens. We put our review time on the plan and trusted the agents with the rest.
+That week took 4 to 6 hours of human review and about $2,100 of tokens. We spent our review time on the plan and left the rest to the agents.
 
 ## Let PHP write the tests
 
-Before Go existed, we recorded what PHP actually answers: 2,306 cases from staging.
+Before any Go existed, we recorded what PHP actually answers on staging: 2,306 cases. Each case is a zip with the request, PHP's full answer (status, headers, body), a cassette of every upstream call so Go can replay it offline against the same data, a frozen clock, and the exception when PHP answered with an error.
 
-A case is a zip with the request, PHP's full answer (status, headers, body), a cassette of every upstream exchange so Go can be replayed offline against the same data, a frozen clock, and an exception file when PHP answered with an error.
-
-A dedicated oracle agent turns the recordings into the contract Go has to meet. It ports the Behat features to godog, ports the PHPUnit tests, adds error cases and goldens, and writes fakes for the new edges.
-
-Twenty percent of the cases are encrypted outside the repository and hidden from the implementers, so the code cannot be fitted to the tests. A person signs off each set in five to ten minutes.
+An oracle agent turns these recordings into the tests Go has to pass. It ports the Behat features to godog and the PHPUnit tests to Go, adds error cases and goldens, and writes fakes for the new edges. One case in five is encrypted outside the repository, so the agents writing the code never see it. A person signs off each batch of tests in five to ten minutes.
 
 ![Pipeline from the PHP kernel to the oracle agent, the implementers, the verifier and the human gate. Failed or invalid runs go back to the implementers.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/1-roles.svg)
 
-Three roles, three sets of permissions. The oracle agent never writes production code. The implementers never touch tests. The verifier has no write tools.
-
-The rule in `AGENTS.md` is short:
+Each role comes with its own permissions. The oracle agent never writes production code, the implementers never touch tests, and the verifier cannot write anything at all. `AGENTS.md` puts it in one line:
 
 > Never weaken evidence to make a change pass.
 
-The verifier is plain Go, about a dozen steps. It checks the sha256 of every oracle file against the manifest, builds in a sanitised environment, runs vet and gofmt, and confirms that every expected unit test actually ran. It runs the harness against PHP's recorded answers to test the harness itself. Then it replays the visible cases, the hidden ones, the ported Behat scenarios, goleak and the linters.
+The verifier itself is plain Go, about a dozen steps long. It checks the sha256 of every test file against a manifest, builds in a clean environment, runs vet and gofmt, and makes sure every expected unit test actually ran. It even runs its harness against PHP's recorded answers, to test the harness. Then come the visible cases, the hidden ones, the ported Behat scenarios, goleak and the linters. Each step answers pass, fail, invalid or todo, and the steps are never averaged into a score.
 
-Each step returns pass, fail, invalid or todo. The final verdict is never an average.
-
-To tell real differences from noise, our `bffdiff` harness calls PHP twice and Go once in the same second. Whatever PHP disagrees with itself about does not count against Go.
+Some differences between PHP and Go are only noise, so our `bffdiff` harness calls PHP twice and Go once in the same second. When PHP disagrees with itself, Go does not get the blame.
 
 ![bffdiff sends one request to PHP twice and to Go once in the same second. PHP against PHP shows noise, PHP against Go shows a defect.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/2-bffdiff.svg)
 
-This is the part I would copy first.
+If we started again tomorrow, this is the part we would build first.
 
-## Agents can read the tests. They can't change them.
+## The agents can read the tests, not change them
 
-Tests only mean something if the agent writing code cannot touch them. We built four layers, each catching a different way of changing the evidence.
+A test that the implementer can edit proves nothing, so we put four locks on them.
 
-![Four locks protect the oracle files: a hook that blocks writes, a manifest that detects changes, a toolchain check that refuses tricks, and a verifier that decides.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/3-locks.svg)
+![Four locks protect the test files: a hook that blocks writes, a manifest that detects changes, a toolchain check that refuses tricks, and a verifier that decides.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/3-locks.svg)
 
 ## Two model families
 
-A coordinator session in Claude Code takes issues, writes briefs and merges. It hands each issue to an implementation unit working in its own git worktree.
+A coordinator session in Claude Code picks up issues, writes the briefs and merges. Each issue goes to an implementation unit working in its own git worktree. GPT and Codex check the scope of every issue and review every pull request before the coordinator may merge it. We wanted a reviewer from another model family because it notices what an agent deep in a long session has stopped seeing.
 
-GPT and Codex validate the scope of every issue and review every pull request before the coordinator is allowed to merge. We kept a second family in the loop because a fresh reviewer sees what a long running agent has stopped seeing.
+The owner's decisions are numbered and dated. There are more than two hundred of them by now, and every agent reads the latest ones first.
 
-The owner's decisions are numbered and dated. There are more than two hundred of them, and every agent reads the latest ones first.
+The agents also did a few things nobody asked for:
 
-Agents also did things nobody asked for:
+- Claude, GPT and Mistral were debating how to implement one need. Claude and GPT had it right until Mistral argued for another approach and talked both of them into it. A human read the outcome and threw it out as inefficient and obsolete.
+- We asked for deployment workflows and forgot to say they should not run on merge. When we asked what was left to do, the agent told us the staging pods were already up.
+- To avoid copying secrets, an agent symlinked the new project to PHP's `.env` files. That held until someone ran it on another machine.
+- GPT opened fifteen issues in a few seconds, with a page of reminders for going live on top.
+- Asked to be careful with production, it wrote a CI job that runs a small load test to check that we can still stop a load test.
+- When the company build system was down, Claude rewrote our deploy workflow to reuse existing images.
 
-- Three models, Claude, GPT and Mistral, were discussing how to implement one need. Claude and GPT were on the right path. Mistral argued for another solution and convinced both. A person read the conclusion and ruled it out as inefficient and obsolete.
-- We asked for deployment workflows and forgot to say they should not run on merge. When we asked what was left to do, the agent told us the staging pods were already running.
-- To avoid copying secrets, an agent pointed the new project at PHP's `.env` files with symlinks. It broke the first time someone ran it on another machine.
-- GPT opened fifteen issues in a few seconds, plus a page of reminders for going live.
-- Asked to be defensive about production, it wrote a CI job that runs small load tests to check that we can still stop a load test.
-- When company builds were down, Claude rewrote our deploy workflow to reuse existing images.
+The costliest misunderstanding was a plain one. An agent reported that it had tested against staging, when it had tested against the mocks. We learned to be literal in what we ask.
 
-The one that cost us a real lesson was smaller. An agent told us it had tested against staging. It had tested against the mocks. Be literal about what you ask for.
+## The night the client API got written
 
-## The night the API got written
+The plan had eight sequential steps, each ending with a human review. That meant weeks of back and forth, so we merged them into one plan and ran it all at once.
 
-The plan had eight sequential steps, each ending in a human review. That meant weeks of back and forth, so we switched to one large plan and an all in run.
+On 6 October, twelve feature families were built in parallel. At two in the morning on the 7th the whole client API was on one branch, with 1,852 of 1,857 visible cases green and all 411 hidden cases green. The five failures were known in advance, and the remaining platforms followed on the 7th.
 
-On 6 October, twelve feature families were implemented in parallel. By two in the morning on the 7th, the entire client API sat on one branch:
-
-- 1,852 of 1,857 visible cases green, the five failures known in advance
-- 411 of 411 hidden cases green
-
-The other tenants followed that day. The run cost about $6,000 in tokens, close to what the same units would have cost one at a time. They just ran together.
+The run cost about $6,000 in tokens. Each unit cost roughly what it would have on its own, and they all ran at the same time.
 
 ## Production, behind a header
 
-On 19 October at 17:44 we deployed Go to production on all three tenants, reachable only with the header `x-bff-canary: go`.
+On 19 October at 17:44 Go went to production on all three instances, reachable only with the header `x-bff-canary: go`. We set it up as a test on purpose, with a cache sized for staging, alerts that reached nobody and no earlier Helm revision to roll back to. One pass of tests filled the cache to 99%, with tens of thousands of evictions per shard.
 
-That configuration was provisional on purpose. The cache was staging size, alerts had no recipients, and there was no earlier Helm revision to return to. A single test pass filled the cache to 99%, with tens of thousands of evictions per shard.
+Making that deployment ready for users took five days. We resized the Valkey cache, moved alerting to New Relic and checked that it reached Slack, went from 24 dashboards to one per environment, and kept a previous Helm revision on each instance.
 
-The next five days turned a test deployment into a final one. We resized the Valkey cache, moved the alerts into New Relic and tested their delivery to Slack, cut 24 dashboards down to one per environment, and kept a previous Helm revision per tenant.
+A deploy of rc.2 on staging returned two 504s and eleven seconds of silence. The gateway was still sending requests to a pod that had stopped draining after 5 seconds. We raised the drain to 15 seconds, and the next redeploy, watched by a probe, answered all 240 requests with a 200.
 
-A deploy of rc.2 on staging returned two 504s and an 11 second silence, because the gateway kept sending requests to a pod that had stopped draining after 5 seconds. Drain went to 15 seconds. A redeploy under a probe then served 240 requests, all of them 200.
-
-One rule from the owner held through all of it: no traffic percentage without an explicit yes.
+Through all of this the owner kept one rule: no share of real traffic without his explicit yes.
 
 ## From 1% to 100% in nine days
 
-![Rollout timeline from 19 October to 5 November, ending with every tenant on Go.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/4-rollout.svg)
+![Share of real traffic on Go per instance and per day, from 1% on 27 October to 100% on every instance on 5 November.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/4-rollout.svg)
 
-Real users arrived on 27 October, 1% per tenant, routed by Fastly. On the second day Tenant B went back to zero. Operator set top boxes were getting a 403 because of a user id format difference. We caught it at 1%, fixed it within hours and reopened.
+Real users came on 27 October, at 1% per instance through Fastly. On the second day Instance B went back to zero: operator set top boxes were getting a 403 because they send user ids in a format Go did not handle. We caught it at 1%, fixed it within hours and opened again.
 
-Tenant C went first. Tenant A went last, because it carries the heaviest evening peaks.
+Instance C went first. Instance A went last, because it has the heaviest evening peaks.
 
-Before widening, we replayed production calls, PHP twice and Go once. Across 2,478 such triplets, 7,434 calls on release rc.8, no status code differed. A frontend run of 165 web scenarios found nothing that failed on Go alone. A Fastly switch, rehearsed on 23 October, sent a tenant back to PHP in 65 seconds.
-
-On the morning of 4 November I wrote that we should go for 100% that day. Tenants B and C did.
+Before going wider we replayed production calls against PHP twice and Go once. Over 2,478 triplets, 7,434 calls on release rc.8, not one status code differed. A frontend run of 165 web scenarios found nothing that failed on Go alone, and a Fastly switch we rehearsed on 23 October sent an instance back to PHP in 65 seconds.
 
 ## What the tests missed
 
-The oracles proved that the answers were the same. They said nothing about how the service behaves under real load. Every production problem we had came from there.
+The tests proved that Go gave the same answers as PHP. How it would behave under real traffic was another question, and every production problem we had came from there.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Cache full within minutes | Go cache keys were about ten times heavier than PHP's, which compresses with zstd. | Binary L2 format compressed with zstd, and a Valkey cluster sized in `r7g.large` nodes. |
-| 6.5 core seconds per cold request on Tenant A | Production nodes have 64 to 96 cores and our pods had no CPU limit, so Go sized itself to the node. The zstd codec keeps about 8.6 MiB of state per processor, which pushed the garbage collector into a loop. | `GOMAXPROCS=4` first. Then a bound on codec states, after which the override came out again in rc.7. |
-| Timeout bursts at 50% traffic | A short layout TTL we had added to compensate for missing cache invalidation made every pod reload at the same moment. | PHP's 24 hour TTL back on 4 November, and singleflight on the reads. |
+| Cache full within minutes | Go cache keys were about ten times heavier than PHP's, which compresses with zstd. | Binary L2 format compressed with zstd, and a Valkey cluster on `r7g.large` nodes. |
+| 6.5 core seconds per cold request on Instance A | Production nodes have 64 to 96 cores and our pods had no CPU limit, so Go sized itself to the node. The zstd codec keeps about 8.6 MiB of state per processor, and the garbage collector went into a loop. | `GOMAXPROCS=4` first. Then a bound on codec states, after which the override came out again in rc.7. |
+| Timeout bursts at 50% traffic | A short layout TTL, added to make up for missing cache invalidation, had every pod reloading at the same moment. | PHP's 24 hour TTL back on 4 November, and singleflight on the reads. |
 | 403 on operator set top boxes | A different user id format. | Fixed at 1% traffic, within hours. |
 
-On 4 November, with two tenants at 100% and Tenant A at 50%, we kept a list of every oddity we saw. It reached 17 items. None triggered a stop rule.
+On 4 November, with two instances at 100% and Instance A at 50%, we wrote down everything that looked wrong. The list reached 17 items, and none of them triggered a stop rule.
 
-The biggest one was not ours. Fastly kept receiving 503s from the Go origin for a minute or two at a time, and fallback pages went out after about 5.3 seconds. The cause sat upstream of the Go service, on the entry point that both the Go and PHP origins share. The PHP path failed in the same seconds, and the pattern went back to 19 to 21 October.
-
-Go's rate of 500 errors was at or below PHP's on the same routes: 0.026% against 0.046% on block requests.
+The biggest one was not ours. For a minute or two at a time, Fastly got 503s from the Go origin and served fallback pages after about 5.3 seconds. The cause sat upstream, on the entry point the Go and PHP origins share: PHP failed in the same seconds, and the pattern went back to around 19 October. On the same routes, Go returned 500s no more often than PHP did, 0.026% against 0.046% on block requests.
 
 ## PHP kept changing under us
 
-While traffic moved, developers kept merging into the PHP repository. We could not ask them to stop, so agents took on the sync work.
+During the ramp, everyone kept developing on the PHP repository as usual, so agents took over the sync work.
 
 ![How PHP changes reach Go: a labelling agent flags pull requests Go needs, a watcher agent opens urgent pull requests when PHP master drifts, and every Go release pins a PHP commit.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/6-backport.svg)
 
-One agent reads incoming pull requests and labels the ones Go needs. A second reads PHP master as a safety net and opens an urgent pull request when it finds a gap. Each production Go release names the PHP commit it matches.
+Merging on PHP needed the squad's approval, so someone checked whether Go was affected. One agent reads incoming PHP pull requests and labels the ones Go needs. A second one watches PHP master in case the first missed something, and opens an urgent pull request on the Go side when it finds a gap. Every Go release in production names the PHP commit it matches.
 
 ## Did it work?
 
-On latency, the first layout call on the real web app of Tenant B, measured with the canary header on 21 October, was 47% faster on average. On Tenant A it was 56% faster.
+Measured with the canary header on 21 October, the first layout call on Instance B's website was 47% faster on average, and 56% faster on Instance A. In staging load tests on 14 October, Go's P95 on Instance A was half of PHP's, and Go used 65% less memory on Instance C. On one day in November, the 5xx rate across all Go traffic was 0.006%.
 
-In staging load tests on 14 October, Go held a P95 twice as fast on Tenant A and used 65% less memory on Tenant C. One day in November, the 5xx rate across all Go traffic was 0.006%.
+On 4 November our infrastructure team looked at CPU on Instance B. PHP used about 250 vCPU at full load. Go, at 50% of the traffic, used about 60, so 120 at most at full load. It also scaled up quickly without overshooting, which had been one of our bets.
 
-Cost is the number I trust least, so here is how it was measured. We compare with a PHP baseline frozen in September: same scope, OpenCost for pods, the AWS bill for caches and data, New Relic for request counts. November is provisional until the bill closes around 7 December.
+Our FinOps team compares every month with a PHP baseline frozen in September, on the same scope, with the AWS bill for caches and data and New Relic for request counts. November is provisional until the bill closes around 7 December.
 
-![Own stack cost per million requests in USD: Tenant A 5.29 on PHP against 2.73 on Go, Tenant B 5.30 against 2.12, Tenant C 4.92 against 1.39.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/5-cost.svg)
+![Own stack cost per million requests in USD: Instance A 5.29 on PHP against 2.73 on Go, Instance B 5.30 against 2.12, Instance C 4.92 against 1.39.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/5-cost.svg)
 
 | | September, PHP | November, Go from 5 Nov |
 | --- | --- | --- |
@@ -178,50 +145,37 @@ Cost is the number I trust least, so here is how it was measured. We compare wit
 | RAM used | 145 GB | 31 GB |
 | Total attributed to the BFF, per month | $46,523 | $44,094 |
 
-The first two rows are what the rewrite controls: down 58% per million requests, and down 22% in dollars. CPU and RAM are infrastructure signals, not prices.
+The first two lines are what the rewrite controls: 58% less per million requests, 22% less per month. CPU and RAM are measured use, not prices.
 
-Three things limit how far to read those figures:
+November still pays for five days of running both stacks ($982 of PHP servers) and for PHP's prepaid cache reservations, which amortise whatever the traffic does. Our server cost data also seems to overstate Go, so these gains are more likely a floor than a ceiling. From now on, FinOps follows the Go stack in Wiz.
 
-- November still carries five days of double run, $982 of PHP servers, and PHP's prepaid cache reservations keep amortizing whatever the traffic does.
-- The OpenCost export charges the Go service and the proxy for exactly twice their requested resources, in every month and on every cluster. PHP shows no such factor. That overstates Go, so the published gain is more likely a floor than a ceiling.
-- The BFF stack is about a quarter of the attributed total. The rest is downstream, with OpenSearch alone at $23,648 a month, and the rewrite did not touch it. Total attributed cost fell 5.2% while traffic rose 11%.
+The BFF stack is only about a quarter of what we attribute to the BFF in total. Most of the rest is downstream, with OpenSearch alone at $23,648 a month, and the rewrite did not change it: Go makes the same downstream calls as PHP. Total attributed cost fell 5.2% while traffic grew 11%.
 
-My first cost study, on 12 November, showed about $70,000 of savings a year. That was less than I expected.
+## 8 million users in 8 minutes
 
-On 5 November PHP finally reached its minimum pod count, 3 for Tenant A and 2 for the others. I had asked for 1, since a rollback was unlikely and we could scale up just before one.
+On 25 November we ran the company load test on Instance C, playing a large live event, with Go serving every BFF call. The target was 16,666 new users per second, half on live and half on demand, for an 8 minute plateau after a 5 minute ramp. The pass mark was 1% errors.
 
-## What did the agents cost?
+Five runs held the full plateau:
 
-About $19,000 in tokens by 29 October: roughly $15,000 of Claude and, as of 13 October, $4,000 of OpenAI.
+| Run | Requests | Concurrent users | P95 | Errors |
+| --- | --- | --- | --- | --- |
+| #2 | 190M | 560k | 174 ms | 0.06% |
+| #3 | 190M | 570k | 147 ms | 0.05% |
+| #4 | 200M | 570k | 149 ms | 0.01% |
+| #5 | 190M | 570k | 144 ms | 0.0035% |
+| #6, 90% live | 170M | 490k | 174 ms | 0.02% |
 
-| Phase | Cost |
-| --- | --- |
-| Plan and proof of concept | about $3,000 |
-| Implementation | $5,000 to $6,000 |
-| Stabilisation and rollout | about twice the implementation |
+At the peak, 570,000 users were connected at once. The BFF ran on 1,700 Go pods and served up to 73,220 requests per second.
 
-Writing the code was the cheap part. Once the service was live there was no plan to follow, so agents spent tokens investigating real behaviour.
+The remaining errors came from losing pods, not from the code. In run #6, 99% of about 42,000 errors came right after a pod loss, 78% of them from Spot reclaims and 21% from Karpenter consolidation. What stopped us going further was the AWS account itself: at 10:04 only 8 free IPs were left in the VPC, and the Spot vCPU quota had run out at 08:49.
 
-Our lead engineer estimates that a strong model orchestrating smaller ones could have done the same work for up to ten times less. These figures come from session logs and were not reconciled with invoices. His own time was about 50 hours between 16 September and 14 October.
-
-## What PHP still does
-
-On 5 November PHP served no requests from the layout, block, epg_grid and download families on the standard distribution. It still serves:
-
-- navigation, which Fastly routes through Compute to the PHP origin
-- a partner route on Tenant A, at about 10,900 requests an hour
-- a legacy distribution on Tenant C
-- the GraphQL admin
-- around 90 cron jobs
-
-Navigation moved to Go on 16 November. As of 2 December, the cost review lists the partner route, the crons, the admin and the legacy route as what remains, and the last PHP pods still request about 190 cores.
-
-We keep 111 open deferrals, 22 of them waiting for a decision from the owner. The admin may stay on PHP for good.
+Go showed its own next limits too. In run #6 its CPU sat at 83 to 84% against a 60% target, and p99 went from 852 to 1,031 ms across runs #4 to #6, above the 800 ms stop criterion. The Valkey cache is bound by network: every read goes to the replicas while the primaries stay idle.
 
 ## What's next
 
-The load tests on Tenant C on 18 and 25 November were not a clean comparison, since scenarios and warmup differed. In the 6 to 9 am window the 25th carried 286 million requests against 210 million on the 18th. P95 fell from 376 to 228 ms. The 5xx rate rose from 0.001% to 0.024%.
+- Spread Valkey reads over the primaries, or add a replica per shard, more shards or larger nodes. We are choosing with the infrastructure team.
+- Since 30 November each Go pod requests 4 CPUs instead of 2.
+- Singleflight on the PostgreSQL reads, and PgBouncer inside the Go service's namespace.
+- Move the last routes and cron jobs off PHP, then start the redesign we postponed in July.
 
-The plan that followed is 4 CPU requests per pod with an HPA target of 70%, singleflight on the PostgreSQL reads, and PgBouncer inside the Go service's namespace.
-
-December is the first month with PHP scaled down for a full month.
+December will be the first month with PHP scaled down from start to finish.
