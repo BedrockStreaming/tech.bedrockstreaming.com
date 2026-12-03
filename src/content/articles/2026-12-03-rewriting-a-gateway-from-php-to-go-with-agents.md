@@ -36,14 +36,7 @@ Before Go existed, we recorded what PHP actually answers: 2,306 cases from stagi
 
 A dedicated oracle agent turns the recordings into the contract Go has to meet. It ports the Behat features to godog, ports the PHPUnit tests, adds error cases and goldens, and writes fakes for the new edges. Twenty percent of the cases are encrypted outside the repository and hidden from the implementers, so the code cannot be fitted to the tests. A person signs off each oracle set in five to ten minutes.
 
-<div class="mermaid">
-flowchart LR
-    php["PHP kernel<br>on staging"] -- "records 2,306 cases" --> oracle["Oracle agent<br>writes tests,<br>never production code"]
-    oracle -- "80% visible<br>20% hidden" --> impl["Implementers<br>write Go,<br>never touch tests"]
-    impl -- "branch" --> verifier["Verifier<br>no write tools,<br>runs hidden cases"]
-    verifier -- "pass" --> human["Human gate<br>5 to 10 minutes"]
-    verifier -. "fail or invalid" .-> impl
-</div>
+![Pipeline from the PHP kernel to the oracle agent, the implementers, the verifier and the human gate. Failed or invalid runs go back to the implementers.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/1-roles.svg)
 
 The rule in `AGENTS.md` is short:
 
@@ -53,35 +46,13 @@ The verifier is plain Go with about a dozen steps. It checks the sha256 of every
 
 To tell real differences from noise, our `bffdiff` harness calls PHP twice and Go once in the same second. Whatever PHP disagrees with itself about does not count against Go.
 
-<div class="mermaid">
-flowchart LR
-    req["One recorded request"] --> php1["PHP, call 1"]
-    req --> php2["PHP, call 2"]
-    req --> go["Go, call"]
-    php1 --> noise(["PHP against PHP<br>PHP's own run to run difference"])
-    php2 --> noise
-    php2 --> defect(["PHP against Go<br>what remains is a defect"])
-    go --> defect
-</div>
+![bffdiff sends one request to PHP twice and to Go once in the same second. PHP against PHP shows noise, PHP against Go shows a defect.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/2-bffdiff.svg)
 
 ## Agents can read the tests, not change them
 
 Tests only mean something if the agent writing code cannot touch them. We built four layers, each catching a different way of changing the evidence.
 
-<div class="mermaid">
-flowchart TB
-    attempt["An agent tries to change a test"] --> hook["Hook<br>blocks the write"]
-    hook --> manifest["Manifest<br>detects the change"]
-    manifest --> toolchain["Toolchain check<br>refuses the trick"]
-    toolchain --> verifier["Verifier<br>decides with hidden cases"]
-</div>
-
-| Layer | What it does |
-| --- | --- |
-| Hook | A Claude Code `PreToolUse` hook blocks writes on every oracle path, in every worktree: the Edit and Write tools, shell redirects, `sed -i`, `cp`, `mv`, `rm`, `gofmt -w`, and `git reset`, `restore`, `stash` and `clean`. |
-| Manifest | A sha256 per oracle file. The manifest's own hash goes in the message of an annotated freeze tag that only the owner validates. A changed, missing or undeclared file makes the run invalid. |
-| Toolchain check | The verifier refuses a `replace` or `exclude` in `go.mod`, a `vendor` folder, a `go.work` file, a failing `go mod verify`, and inherited `GOFLAGS` such as an overlay. |
-| Verifier | Works on a clean copy with no write tools. Checks that the diff since the tag touches no tests, fixtures or tools, replays the hidden 20%, and runs at least six code mutations. |
+![Four locks protect the oracle files: a hook that blocks writes, a manifest that detects changes, a toolchain check that refuses tricks, and a verifier that decides.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/3-locks.svg)
 
 ## Two model families, and one rule about literal questions
 
@@ -101,17 +72,7 @@ On 19 October at 17:44 we deployed Go to production on all three tenants, reacha
 
 The following five days turned a test deployment into a final one. We resized the Valkey cache, moved the alerts into New Relic and tested the delivery to Slack, cut 24 dashboards down to one per environment, and kept a previous Helm revision per tenant. A deploy of rc.2 on staging returned two 504s and an 11 second silence because the gateway kept sending requests to a pod that had stopped draining after 5 seconds. Drain went to 15 seconds, and a redeploy under a probe then produced 240 requests, all 200. One more rule from the owner: no traffic percentage without an explicit yes.
 
-<div class="mermaid">
-timeline
-    title From the first header request to every tenant on Go
-    19 Oct : Production behind a header
-    27 Oct : 1% of users per tenant, routed by Fastly
-    28 Oct : Tenant B back to 0 after a 403 on operator boxes
-    2 Nov : Tenant C at 25%
-    3 Nov : Tenant C at 50%
-    4 Nov : Tenants B and C at 100% : Tenant A at 25%, then 50%
-    5 Nov : Tenant A at 100%, every tenant on Go
-</div>
+![Rollout timeline from 19 October to 5 November, ending with every tenant on Go.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/4-rollout.svg)
 
 Real users arrived on 27 October at 1% per tenant, routed by Fastly. On the second day Tenant B went back to zero: operator set top boxes were getting a 403 because of a user id format difference. We caught it at 1%, fixed it within hours and reopened. Tenant C went first and Tenant A last, because Tenant A carries the heaviest evening peaks.
 
@@ -134,16 +95,7 @@ On 4 November, with two tenants at 100% and Tenant A at 50%, we kept a list of e
 
 While traffic moved, developers kept merging into the PHP repository. Agents took on the sync work.
 
-<div class="mermaid">
-flowchart LR
-    pr["PHP pull request"] -- "squad approves the merge" --> master["PHP master"]
-    pr -- "reads each PR" --> label["Labelling agent<br>backport-bff-go"]
-    label -- "if Go needs it" --> backport["Backport PR on bff-go"]
-    master -- "watches" --> watcher["Watcher agent<br>diffs master for Go impact"]
-    watcher -- "if master drifts" --> urgent["Urgent PR on bff-go"]
-    backport --> release["bff-go release<br>pinned to a PHP commit"]
-    urgent -- "deployed by hand" --> release
-</div>
+![How PHP changes reach Go: a labelling agent flags pull requests Go needs, a watcher agent opens urgent pull requests when PHP master drifts, and every Go release pins a PHP commit.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/6-backport.svg)
 
 One agent reads incoming pull requests and labels the ones Go needs. A second one reads PHP master as a safety net and opens an urgent pull request when it finds a gap. Each production Go release names the PHP commit it matches.
 
@@ -153,13 +105,7 @@ On latency, the first layout call on the real web app of Tenant B, measured with
 
 The cost comparison uses the same method as our September PHP baseline: same scope, OpenCost for pods, the AWS bill for caches and data, New Relic for request counts. November is provisional until the bill closes around 7 December. The stack that the rewrite controls, servers plus the BFF's own caches, went from $13,921 to $10,889 a month, down 22%. Per million requests, it went from $5.20 to $2.17.
 
-<div class="mermaid">
-xychart-beta
-    title "Own stack cost per million requests, in USD (PHP in September, Go in November)"
-    x-axis ["A PHP", "A Go", "B PHP", "B Go", "C PHP", "C Go"]
-    y-axis "USD per million requests" 0 --> 6
-    bar [5.29, 2.73, 5.30, 2.12, 4.92, 1.39]
-</div>
+![Own stack cost per million requests in USD: Tenant A 5.29 on PHP against 2.73 on Go, Tenant B 5.30 against 2.12, Tenant C 4.92 against 1.39.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/5-cost.svg)
 
 That is 48% less for Tenant A, 60% less for Tenant B and 72% less for Tenant C. Three things limit how far those figures can be read. November still carries five days of double run, $982 of PHP servers, and PHP's prepaid cache reservations keep amortizing whatever the traffic does. The OpenCost export charges the Go service and the proxy for exactly twice their requested resources, in every month and on every cluster, while PHP shows no such factor. That overstates Go, so the published gain is more likely a floor than a ceiling. And the BFF stack is about a quarter of the $44,094 we attribute to the BFF in total. The rest is downstream, with OpenSearch alone at $23,648, and the rewrite did not touch it. Total attributed cost fell 5.2% while traffic rose 11%. On the infrastructure side, CPU used fell from 215 to 85 cores and RAM used from 145 to 31 GB.
 
