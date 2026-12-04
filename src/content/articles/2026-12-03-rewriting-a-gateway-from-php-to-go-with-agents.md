@@ -187,11 +187,15 @@ The BFF stack is only about a quarter of what we attribute to the BFF in total. 
 
 ## 8 million users in 8 minutes
 
-On 25 November we ran the company load test on Instance C, playing a large live event, with Go serving every BFF call. The target was 16,666 new users per second, half on live and half on demand, for an 8 minute plateau after a 5 minute ramp. The pass mark was 1% errors.
+On 25 November we ran the company load test on Instance C, playing a large live event, with Go serving every BFF call.
+
+The goal reads "8 million users in 8 minutes", and it is a rate of arrival, not a crowd watching at the same time: 8,000,000 users over 480 seconds is 16,666 new users every second. Half of them came for live and half for on demand. The rate climbed for 5 minutes, then held for an 8 minute plateau, and the pass mark was 1% errors.
+
+Each simulated user runs a short journey up to the video player: about 15 requests in about 30 seconds, most of them through the BFF. Once the video plays, the app calls back only every few minutes, and the video itself comes from the CDN. So for the BFF, the load is those 30 seconds, repeated for 16,666 new users every second.
 
 Five runs held the full plateau:
 
-| Run | Requests | Concurrent users | P95 | Errors |
+| Run | Requests | Users mid journey at the peak | P95 | Errors |
 | --- | --- | --- | --- | --- |
 | #2 | 190M | 560k | 174 ms | 0.06% |
 | #3 | 190M | 570k | 147 ms | 0.05% |
@@ -199,7 +203,9 @@ Five runs held the full plateau:
 | #5 | 190M | 570k | 144 ms | 0.0035% |
 | #6, 90% live | 170M | 490k | 174 ms | 0.02% |
 
-At the peak, 570,000 users were connected at once. The BFF ran on 1,700 Go pods and served up to 73,220 requests per second.
+The third column counts users who were partway through their journey at the same moment. It depends on how long the scenario lasts, so it is not a capacity figure on its own.
+
+We prepared the session the way we prepare a planned event, with a warm up run first and most services scaled up in advance. The BFF was the exception: we left it to scale on its own, and it went up to its cap of 1,700 Go pods, serving up to 73,220 requests per second. A sudden spike on a cold platform, with none of that preparation, is a different test, and we have not run it yet.
 
 The remaining errors came from losing pods, not from the code. In run #6, 99% of about 42,000 errors came right after a pod loss, 78% of them from Spot reclaims and 21% from Karpenter consolidation. What stopped us going further was the AWS account itself: at 10:04 only 8 free IPs were left in the VPC, and the Spot vCPU quota had run out at 08:49.
 
