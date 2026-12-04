@@ -43,7 +43,16 @@ Production still found what the tests could not. A cache filled up in minutes an
 
 ## Why not the slow way?
 
-The first plan was a strangler: a Go proxy in front of PHP, taking over routes one by one. Safe, and slow.
+The slow way was already in production. Since the spring, a Go proxy sat between our API gateway and the PHP BFF, and every request went through it. The plan was to empty PHP from the outside, one call at a time:
+
+- Version 0.1 forwarded every request untouched, to prove the proxy could carry the traffic.
+- Version 0.2 called the users API itself and passed the answer on to PHP, which then skipped its own call.
+- Version 0.3 did the same for the four calls behind the current user: user info, devices, consents and segments, run in parallel.
+- Version 0.4 added the last watched contents, on the layout route only, about 2.6 million requests an hour on Instance B.
+
+![Two architectures side by side. The slow way: apps, Fastly, the API gateway, a Go proxy that adds user data, then the PHP BFF that keeps all the layout logic, then the microservices. What we did: the same edge, with Fastly choosing per instance between bff-go and the PHP BFF, both calling the same microservices.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/9-architecture.svg)
+
+Every step changed two codebases at once. The proxy learned to make a call, and PHP learned to trust what it received and skip its own. Layouts, blocks and the business rules, where most of the CPU goes, stayed in PHP until the last step. On paper the plan was safe and reliable: about six months with three to four engineers. By September the proxy was live and handled the user calls, and the heavy part was still ahead.
 
 In July we chose to have agents rewrite the whole service as it was, behaviour for behaviour, and to leave the redesign for later, once the code was in Go. Before starting, we wrote down what could go wrong. Product work might slip, the tests might miss regressions, and the squad would end up owning code that none of them had written.
 
