@@ -17,7 +17,10 @@ Why is my AI bill going up, and what can I do about it? This was the single ques
 
 **[Sujatha Kuppuraju](https://www.linkedin.com/in/sujatha-kuppuraju-a8212662){:target="_blank"} (AWS)** opened with the general picture: why AI agents change the cost model and which levers AWS offers. **Julien Launay (Datadog)**, who runs the AI infrastructure team at Datadog, then explained how Datadog uses these levers to serve tens of trillions of tokens a month.
 
-Illustrations in this article are our own diagrams, based on the content presented by Sujatha Kuppuraju and Julien Launay. All credit for the ideas, figures and examples goes to the speakers, Datadog and AWS.
+<aside class="callout">
+<p class="kicker">About the illustrations</p>
+<p>Illustrations in this article are our own diagrams, based on the content presented by Sujatha Kuppuraju and Julien Launay. All credit for the ideas, figures and examples goes to the speakers, Datadog and AWS.</p>
+</aside>
 
 ---
 
