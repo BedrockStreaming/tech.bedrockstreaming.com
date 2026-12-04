@@ -11,13 +11,13 @@ feature-img: "/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/head
 thumbnail: "/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/thumbnail.jpg"
 ---
 
+> This article is part of a [series on AWS re:Invent 2026](/2026/12/08/aws-reinvent-2026.html), written by Bedrock Streaming team members who attended the event.
+
 Why is my AI bill going up, and what can I do about it? This was the single question of the session **"How Datadog optimizes cost per token for GenAI at scale"** (AIM3317, level 300) at AWS re:Invent 2026 in Las Vegas.
 
 **[Sujatha Kuppuraju](https://www.linkedin.com/in/sujatha-kuppuraju-a8212662){:target="_blank"} (AWS)** opened with the general picture: why AI agents change the cost model and which levers AWS offers. **Julien Launay (Datadog)**, who runs the AI infrastructure team at Datadog, then explained how Datadog uses these levers to serve tens of trillions of tokens a month.
 
 Illustrations in this article are our own diagrams, based on the content presented by Sujatha Kuppuraju and Julien Launay. All credit for the ideas, figures and examples goes to the speakers, Datadog and AWS.
-
-This article is part of our [AWS re:Invent 2026 series](/2026/12/08/aws-reinvent-2026.html).
 
 ---
 
