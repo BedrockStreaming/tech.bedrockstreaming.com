@@ -226,13 +226,17 @@ Writing the code was the cheap part. Once the service was live there was no plan
 
 The dashboard counts everything each person ran, so a share of it went to work other than bff-go. Our lead engineer estimates that a strong model orchestrating smaller ones could have done the same work for up to ten times less. His own time was about 50 hours between 16 September and 14 October.
 
-## From one squad to a factory
+## Toward an AI native squad
 
-What worked on the BFF is now going into our software factory, Pandai, so that other squads can work the same way without rebuilding the setup. A Jira ticket, or a spec written in the factory, goes to an implementation agent running the Claude Agent SDK on Bedrock AgentCore. A different model reviews the pull request, and the review rounds go on until it approves. A person merges, the repository's own CI deploys, and New Relic watches what happens after.
+Little of what made this rewrite work is specific to a BFF. Stripped of the details, the squad worked like this:
 
-Each squad brings its repositories and its documentation. The factory indexes them every night into a knowledge base that its agents search and cite in their work. For a feature that has no tickets yet, a "grill me" agent interviews the product owner and proposes the epic, then the tickets for each repository.
+- Work arrives as a written ticket or spec with acceptance criteria a machine can check.
+- Agents implement, a model from another family reviews every change, and people decide what merges and what reaches production.
+- The tests come first, and the agent writing the code cannot change them.
+- Rules, decisions and documentation live next to the code, numbered and dated, so every agent starts from the same memory.
+- Deployment and monitoring go through the same CI and dashboards as any other change.
 
-Since 19 November the factory runs in production for any squad that plugs in. It is still an experiment. With our Agentic Platform and Infrastructure teams we are building the platform the whole company will use, and a squad that tightens its documentation and its test harness on the factory today will have less to do when that platform arrives.
+We want every squad to work this way, with a software factory that takes most of the routine work off their hands and runs it more or less on its own, while people choose what to build and own what ships. We have not settled yet on what that factory will run on. In the meantime, a squad that tightens its documentation, its tests and its rules today will have much less to change when it arrives.
 
 ## What's next
 
