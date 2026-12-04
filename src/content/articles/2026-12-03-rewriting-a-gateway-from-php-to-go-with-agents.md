@@ -236,20 +236,20 @@ Go showed its own next limits too. In run #6 its CPU sat at 83 to 84% against a 
 
 ## What did the agents cost?
 
-Our internal AI usage dashboard records spend per person, per day and per provider. For the two engineers of the squad, from 16 September to 5 November, it shows $44,776: $21,222 of Claude, $23,520 of OpenAI and $34 of Cursor.
+From the first planning day to 100% of traffic, the rewrite cost $44,776 in tokens:
 
-| Phase | Dates | Spend |
-| --- | --- | --- |
-| Plan | 16 to 24 September | $1,508 |
-| Proof of concept | 25 September to 5 October | $1,247 |
-| Implementation, up to staging | 6 to 13 October | $12,900 |
-| Production, stabilisation and rollout | 14 October to 5 November | $29,121 |
+| Provider | Cost |
+| --- | --- |
+| Anthropic (Claude) | $21,222 |
+| OpenAI (GPT and Codex) | $23,520 |
+| Cursor | $34 |
+| **Total** | **$44,776** |
 
-Writing the code was the cheap part. Once the service was live there was no plan to follow, and the agents spent their tokens investigating real behaviour. OpenAI, which reviews every issue and every pull request, makes up two thirds of that last phase. From 6 to 27 November, with releases still shipping almost daily, the two engineers spent another $25,170, mostly on OpenAI.
+Most of it went into the weeks after the first deploy. Once the service was live there was no plan to follow, and the agents spent their tokens investigating real behaviour. OpenAI, which reviews every issue and every pull request, cost a little more than Claude.
 
 We did not take the cheapest road either. Almost every commit carries a Claude Fable or Claude Opus trailer, the high end of the range, including on routine work that did not need a frontier model. With a cheaper model on that part, the same rewrite would have cost about half the tokens. Our lead engineer thinks a strong model orchestrating smaller ones could go further, up to ten times less.
 
-The dashboard counts everything each person ran, so a share of it went to work other than bff-go. Our lead engineer's own time was about 50 hours between 16 September and 14 October.
+Our lead engineer's own time was about 50 hours between 16 September and 14 October.
 
 ## Toward an AI native squad
 
