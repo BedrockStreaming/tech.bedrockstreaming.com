@@ -33,7 +33,7 @@ On 16 September we started planning a rewrite of our gateway from PHP to Go. On 
 
 The gateway is our BFF, the backend every Bedrock app calls to build its screens. It runs as three production instances, which we call Instance A, B and C here, and in November it answered about 2.7 billion origin requests. The old code was PHP on Symfony.
 
-Agents wrote most of the Go. Claude models coordinated and implemented, GPT and Codex reviewed every pull request, and people kept the calls on traffic, rollbacks, secrets and production rights. By 16 November the new repository had 507 merged pull requests, 361 deployments and 72 release tags. From the first planning day to 100% of traffic, the agents cost about $45,000 in tokens, and our lead engineer spent around two hours a day on the project.
+Agents wrote most of the Go. Claude models coordinated and implemented, GPT and Codex reviewed every pull request, and people kept the calls on traffic, rollbacks, secrets and production rights. By 5 November the new repository had 2,337 commits, 2,309 of them with a Claude co-author trailer, and by 16 November it had gone through 361 deployments and 72 release tags. From the first planning day to 100% of traffic, the agents cost about $45,000 in tokens, and our lead engineer spent around two hours a day on the project.
 
 Here is the repository growing, one frame per day, from the first commit to 100% of traffic. Line counts are net, and the tests include the cases recorded from PHP. "Other" commits carry no Claude trailer.
 
