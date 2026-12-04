@@ -15,6 +15,8 @@ Why is my AI bill going up, and what can I do about it? This was the single ques
 
 **Sujatha Kuppuraju (AWS)** opened with the general picture: why AI agents change the cost model and which levers AWS offers. **Julien Launay (Datadog)**, who runs the AI infrastructure team at Datadog, then explained how Datadog uses these levers to serve tens of trillions of tokens a month.
 
+Illustrations in this article are our own diagrams, based on the content of the session.
+
 This article is part of our [AWS re:Invent 2026 series](/2026/12/08/aws-reinvent-2026.html).
 
 ---
@@ -23,7 +25,7 @@ This article is part of our [AWS re:Invent 2026 series](/2026/12/08/aws-reinvent
 
 ### The token math has changed
 
-![The token math has changed: chat versus agent](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/token-math.jpg)
+![Chat versus agent: the context grows on every call](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/agent-context.png)
 
 With a chat, the cost is easy to predict: one prompt, one response, a bounded context.
 
@@ -37,7 +39,7 @@ Most teams start with the same list: a cheaper model tier, prompt caching, short
 
 ### The lever map
 
-![The lever map: governance, platform, technology](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/lever-map.jpg)
+![Three families of levers: governance, platform, technology](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/three-levers.png)
 
 To operate at scale, the speaker proposed three families of levers, to address **from day one**:
 
@@ -49,16 +51,12 @@ Governance is the one teams skip most often. It is easy to skip at the start and
 
 ### Governance levers on AWS
 
-![Governance levers on AWS](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/governance-levers-aws.jpg)
-
 - **Attribution**: every Amazon Bedrock call is tied to an IAM user or role. Add tags (team, cost center, line of business) to these identities and enable them as cost allocation tags in billing. Use Bedrock Projects or application inference profiles to attribute cost per application, and request metadata in invocation logs to attribute per prompt.
 - **Spend alerts and limits**: enable AWS Budgets and Cost Anomaly Detection, built on the same tags, so you learn about a spike before the monthly bill. For agents, the Amazon Bedrock AgentCore harness lets you set a maximum number of iterations and tokens per run.
 - **Evaluation-driven model choice**: most of the time you do not need the biggest model. Do not pick a model from public leaderboards. Run your own evaluations on your own use cases (Amazon Bedrock Evaluations, AgentCore Evaluations for agents).
 - **Routing**: a central LLM gateway gives you one place to route, tag and apply policies. Bedrock Intelligent Prompt Routing covers simple two-model cases.
 
 ### Platform levers on AWS
-
-![Platform levers on AWS](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/platform-levers-aws.jpg)
 
 Capacity you pay for but do not use is spend with no return. The advice:
 
@@ -85,7 +83,7 @@ Each lever is easy on its own. Pulling all three at scale is harder, and this is
 
 Datadog uses AI in two ways: AI in its products (for example the Bits AI agents for SRE and security investigations) and AI for its own teams. By token volume, about **50%** goes to customer-facing features, **30%** to internal developer productivity and **20%** to R&D (evaluations, new products).
 
-![AI coding is about 30% of tokens but 60% of costs](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/ai-usage-split.jpg)
+![At Datadog, AI coding is about 30% of tokens but about 60% of costs](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/usage-split.png)
 
 In dollars, the picture is different: **AI coding is about 30% of tokens but about 60% of the cost**.
 
@@ -97,7 +95,7 @@ The goal was not to spend less. Julien said it plainly: spend on AI will keep gr
 
 Datadog has a central AI platform organization. Product teams build features, and the platform team builds shared infrastructure: the gateway, model serving, and training clusters.
 
-![One central AI gateway](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/ai-gateway.jpg)
+![One AI gateway between clients and model backends](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/ai-gateway.png)
 
 Every model call (LLMs, decision models, embeddings) goes through the **Datadog AI Gateway**, which became a public product the week of re:Invent. Datadog uses it internally on tens of trillions of tokens a month. It gives them:
 
@@ -111,13 +109,9 @@ Each provider has its own format for tool calls, reasoning and parameters. The g
 
 A concrete example: developers wanted to try a new model, but did not want to leave their usual coding tool. With the translation layer, Datadog exposes the new model inside the tools they already use. The cost of switching from one model to another drops to almost zero.
 
-![Abstract models enable zero-cost switching](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/abstract-models.jpg)
-
 Datadog goes further: product teams can no longer pick a specific model. They pick a **capability tier** (high performance, balanced, low cost). The gateway maps each tier to the best model and the best backend at that moment, for example where Datadog has the most remaining commitment. When a better model comes out, it is swapped behind the tier once, and every feature benefits within days, with no code change.
 
 ### The evaluation hub
-
-![Evaluation hub: Pareto frontier and evaluation stability](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/evaluation-hub.jpg)
 
 Rule at Datadog: **every AI feature above a certain spend must have an evaluation registered in the evaluation hub**. When a new model is released, it is connected to the hub and run on all evaluations within a few days.
 
@@ -130,7 +124,7 @@ Julien was clear that building and maintaining evaluations is one of the hardest
 
 ### Protect the developer experience
 
-![Protecting DevX while controlling costs: about 25% savings on AI coding](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/devx-cache-savings.jpg)
+![5-minute versus 1-hour prompt cache: about 25% savings on AI coding](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/cache-savings.png)
 
 Datadog works on the idea that most developer spend is justified. There are **no hard limits** for developers. When usage gets close to a threshold, the developer gets a Slack notification and can **self-approve** to keep working. The goal is only to catch mistakes, like a job left running or the wrong model selected.
 
@@ -148,7 +142,7 @@ Behind the gateway, models run on several backends: Datadog's own GPUs, Amazon B
 
 Self-hosting works like a commitment: it only saves money when the fleet is well sized and used. On-demand APIs are great for flexibility, self-hosting makes sense at high volume, and running it takes real engineering effort. Datadog keeps dashboards on all providers and keeps checking where each workload should run.
 
-![One fleet, day and night](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/one-fleet.jpg)
+![The same GPUs run training at night and inference during the day](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/one-fleet.png)
 
 Inference demand follows the working day: most agents are still driven by humans who work 9 to 5. So Datadog uses the **same GPUs** for different jobs over 24 hours:
 
@@ -157,8 +151,6 @@ Inference demand follows the working day: most agents are still driven by humans
 - **Batch inference** (for example synthetic data generation, trillions of tokens) fills the gaps.
 
 To decide, Datadog uses a model inspired by the **electricity spot market** in Europe: at any time, they compute the marginal cost of serving one more token for each workload, and move spare GPU capacity to the workload with the highest marginal cost.
-
-![A simple job management system for GPU clusters](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/gpu-job-management.jpg)
 
 The cluster runs on Kubernetes with a customized fork of **Kueue**. Each team has a quota for training and can use capacity other teams do not use. The online inference pool can grow into other pools when demand is high. All training and inference systems are built to be **interrupted**: a job gets from a few seconds to 15 minutes to save a checkpoint. The fleet mixes many GPU generations. With this setup, GPU utilization is in the **low 90%**.
 
@@ -181,8 +173,6 @@ Building RL environments is harder than for code: a coding agent can run in a sa
 
 Datadog's own model for Bits AI reaches the performance of top frontier models at a much lower cost (the slide claimed 5 to 7 times cheaper). A quote from the talk sums up the effort needed: "the frontier is a pace, not a place". A model that is at the frontier today is behind in two weeks.
 
-![Technology takeaways](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/technology-takeaways.jpg)
-
 Julien also gave a strong warning. For about 99% of companies, training their own models does not make sense: it needs a lot of talent, compute and continuous work to keep up. It only pays off for very high-volume tasks.
 
 **Technology takeaways:** fine-tune open-weight models only for your highest-volume tasks, small domain specialists can beat general models on your data, and reuse the evaluation hub for both training and model selection.
@@ -190,8 +180,6 @@ Julien also gave a strong warning. For about 99% of companies, training their ow
 ---
 
 ## Bringing it together
-
-![The lever map, filled in](/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/lever-map-filled.jpg)
 
 There is no silver bullet. Not training your own models, not only open models, not only proprietary models. Datadog manages a **portfolio**: proprietary models, open models, custom models, several inference providers and its own GPUs, and makes it easy for teams to use the right one. Pulled together, the levers give more data analyzed and more features shipped for the same budget.
 
