@@ -247,7 +247,9 @@ Our internal AI usage dashboard records spend per person, per day and per provid
 
 Writing the code was the cheap part. Once the service was live there was no plan to follow, and the agents spent their tokens investigating real behaviour. OpenAI, which reviews every issue and every pull request, makes up two thirds of that last phase. From 6 to 27 November, with releases still shipping almost daily, the two engineers spent another $25,170, mostly on OpenAI.
 
-The dashboard counts everything each person ran, so a share of it went to work other than bff-go. Our lead engineer estimates that a strong model orchestrating smaller ones could have done the same work for up to ten times less. His own time was about 50 hours between 16 September and 14 October.
+We did not take the cheapest road either. Almost every commit carries a Claude Fable or Claude Opus trailer, the high end of the range, including on routine work that did not need a frontier model. With a cheaper model on that part, the same rewrite would have cost about half the tokens. Our lead engineer thinks a strong model orchestrating smaller ones could go further, up to ten times less.
+
+The dashboard counts everything each person ran, so a share of it went to work other than bff-go. Our lead engineer's own time was about 50 hours between 16 September and 14 October.
 
 ## Toward an AI native squad
 
