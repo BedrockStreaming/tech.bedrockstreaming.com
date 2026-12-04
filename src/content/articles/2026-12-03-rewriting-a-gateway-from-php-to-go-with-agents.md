@@ -176,6 +176,20 @@ Across the three instances, the BFF used 326 cores on average on the PHP day and
 
 Traffic was not exactly the same on the two days, so read these as orders of magnitude rather than a benchmark.
 
+The more telling number is what we reserve. The autoscaler books CPU for every pod whether the pod works or not, and that reservation is what we pay for. On Instance B, PHP never went below 113 reserved cores, even in the middle of the night, and over the day it used about a third of what it reserved. Go followed the load down to 14 cores at night and back up to 148 at the evening peak, and used 57% of what it reserved.
+
+![CPU reserved against CPU used on Instance B over one day. PHP keeps a floor of 113 reserved cores and uses 34% of what it reserves. Go goes down to 14 reserved cores at night, up to 148 at the evening peak, and uses 57% of what it reserves.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/10-cpu-reserved.svg)
+
+Across the three instances, on the same two days:
+
+| | PHP, 22 October | Go, 19 November |
+| --- | --- | --- |
+| CPU reserved, on average | 853 cores | 178 cores |
+| CPU used, on average | 295 cores | 102 cores |
+| Share of the reservation actually used | 35% | 57% |
+| Lowest reservation, at night | 378 cores | 42 cores |
+| Reserved but unused over the day | about 13,400 core hours | about 1,800 core hours |
+
 Our FinOps team compares every month with a PHP baseline frozen in September, on the same scope, with the AWS bill for caches and data and New Relic for request counts. November is provisional until the bill closes around 7 December.
 
 ![Own stack cost per million requests in USD: Instance A 5.29 on PHP against 2.73 on Go, Instance B 5.30 against 2.12, Instance C 4.92 against 1.39.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/5-cost.svg)
