@@ -9,11 +9,35 @@ permalink: /2026/12/03/rewriting-a-gateway-from-php-to-go-with-agents.html
 topics: [backend, architecture, ai, practices]
 ---
 
+## Foreword
+
+I truly believe leaders should light the way forward as well as give teams and individuals the space to build their own successes. Sometimes, it is all about making a bet, measuring the risks, and owning those risks whether the bet pays off or not.
+
+Especially now in the Agentic Era, engineering leaders can actually prototype, build proofs-of-concept, or spike their next bets to show their people it is possible to take a leap, make a sidestep, or even pivot entirely. By setting this mindset, you can set the wheels of change in motion within your team and let them know you will have their back when they take a bet of their own.
+
+We had this BFF layer that helped us scale in the past few years—both in customer acquisition and, most importantly, in device coverage. However, given its nature as a SPOF, the user-based personalisation of responses, and the technology (PHP), it was becoming highly costly and a bottleneck in terms of scalability and elasticity for our live events. We had a safe, reliable 6-month plan with 3 to 4 engineers that would solve our problems.
+
+After a meeting with one of our providers using AI at scale, and reading about the Bun.js rewrite (https://bun.com/blog/bun-in-rust), it got my engineer's mind itching: what if? and how? While at the airport waiting for my plane home, Claude Code was already running full speed (and at cost) to build a POC, which proved successful after a ~10-hour session. Not everything was perfect, but that wasn't the point.
+
+Getting back to work, I asked my team to take a look and enquired if they wanted to make that change for real—and build it properly—themselves. Scepticism was obviously there, given the care and time invested in that project so far, the number of lines of code, our stability goals, the complexities of our business logic, and our roadmap. Since I was a believer, I took those concerns off their shoulders by owning the heat a failure would generate, especially on our roadmap.
+
+They built it and deployed it in a few weeks.
+
+We hit and fixed bumps in the road along the way, and not everything is sorted out yet, but we lit the path for many other teams within Bedrock.
+
+Happy reading :)
+
+---
+
 On 16 September we started planning a rewrite of our gateway from PHP to Go. On 5 November, Go was serving all of its traffic.
 
 The gateway is our BFF, the backend every Bedrock app calls to build its screens. It runs as three production instances, which we call Instance A, B and C here, and in November it answered about 2.7 billion origin requests. The old code was PHP on Symfony.
 
 Agents wrote most of the Go. Claude models coordinated and implemented, GPT and Codex reviewed every pull request, and people kept the calls on traffic, rollbacks, secrets and production rights. By 16 November the new repository had 507 merged pull requests, 361 deployments and 72 release tags. From the first planning day to 100% of traffic, the agents cost about $45,000 in tokens, and our lead engineer spent around two hours a day on the project.
+
+Here is the repository growing, one frame per day, from the first commit to 100% of traffic. Line counts are net, and the tests include the cases recorded from PHP. "Other" commits carry no Claude trailer.
+
+![Animated replay of the bff-go repository from 16 September to 5 November: 2,337 commits, 2,309 of them with a Claude trailer, 133,971 lines of Go code and 279,906 lines of tests and recordings, with daily commits split between Claude Fable and Claude Opus.](/images/posts/2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents/0-replay.gif)
 
 Production still found what the tests could not. A cache filled up in minutes and the Go runtime sized itself to a 96 core node. On the second day of real traffic, a user id format locked operator set top boxes out. Those stories are in here too.
 
