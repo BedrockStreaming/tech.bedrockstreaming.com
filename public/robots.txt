@@ -1,0 +1,5 @@
+User-agent: Google-Extended
+Allow: /
+
+User-agent: *
+Disallow: /
