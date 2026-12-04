@@ -257,10 +257,6 @@ Little of what made this rewrite work is specific to a BFF. Stripped of the deta
 - Rules, decisions and documentation live next to the code, numbered and dated, so every agent starts from the same memory.
 - Deployment and monitoring go through the same CI and dashboards as any other change.
 
-The risk we wrote down in July, a squad owning code that none of them wrote, is only partly behind us. Until 5 November, almost every commit went through our lead engineer's account. During the staging tests, developers and tech leads filed what they found in a single Jira epic, with a skill that checks for an existing ticket before opening a new one. Since Go reached 100%, fourteen other engineers have committed to the repository, most of them with an agent in their own session. Spreading that knowledge across the whole squad is the work still in front of us.
-
 We want every squad to work this way, with an agent pipeline handling routine implementation while engineers decide what to build and own what ships. We have not settled yet on what that pipeline will run on. In the meantime, a squad that tightens its documentation, its tests and its rules today will have much less to change when it arrives.
 
-December will be the first month with PHP scaled down from start to finish.
-
-In July we bet that agents could rewrite a service this central while engineers kept control of production. By 5 November Go was serving every request on about a third of PHP's CPU, and every traffic shift on the way had an engineer's sign-off. What we still have to prove is that the Go code becomes as familiar to the squad as the PHP code was.
+The risk we wrote down in July, a squad owning code that none of them wrote, is only partly behind us. Until 5 November, almost every commit went through our lead engineer's account. During the staging tests, developers and tech leads filed what they found in a single Jira epic, with a skill that checks for an existing ticket before opening a new one. Since Go reached 100%, fourteen other engineers have committed to the repository, most of them with an agent in their own session. Spreading that knowledge across the whole squad is the work still in front of us.
