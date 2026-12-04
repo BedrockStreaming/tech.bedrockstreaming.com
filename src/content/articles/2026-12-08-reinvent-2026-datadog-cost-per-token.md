@@ -13,7 +13,7 @@ thumbnail: "/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/thumbn
 
 Why is my AI bill going up, and what can I do about it? This was the single question of the session **"How Datadog optimizes cost per token for GenAI at scale"** (AIM3317, level 300) at AWS re:Invent 2026 in Las Vegas.
 
-**Sujatha Kuppuraju (AWS)** opened with the general picture: why AI agents change the cost model and which levers AWS offers. **Julien Launay (Datadog)**, who runs the AI infrastructure team at Datadog, then explained how Datadog uses these levers to serve tens of trillions of tokens a month.
+**[Sujatha Kuppuraju](https://www.linkedin.com/in/sujatha-kuppuraju-a8212662){:target="_blank"} (AWS)** opened with the general picture: why AI agents change the cost model and which levers AWS offers. **Julien Launay (Datadog)**, who runs the AI infrastructure team at Datadog, then explained how Datadog uses these levers to serve tens of trillions of tokens a month.
 
 Illustrations in this article are our own diagrams, based on the content presented by Sujatha Kuppuraju and Julien Launay. All credit for the ideas, figures and examples goes to the speakers, Datadog and AWS.
 
@@ -201,5 +201,5 @@ There is no silver bullet. Not training your own models, not only open models, n
 ## Credits
 
 - Talk: "How Datadog optimizes cost per token for GenAI at scale" (AIM3317), AWS re:Invent 2026.
-- Speakers: **Sujatha Kuppuraju** (AWS) and **Julien Launay** (Datadog).
+- Speakers: **[Sujatha Kuppuraju](https://www.linkedin.com/in/sujatha-kuppuraju-a8212662){:target="_blank"}** (AWS) and **Julien Launay** (Datadog).
 - The diagrams in this article are our own illustrations of the content presented by the speakers. All ideas, figures and examples are theirs and belong to Datadog and Amazon Web Services.
