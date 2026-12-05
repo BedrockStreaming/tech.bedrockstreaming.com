@@ -68,7 +68,7 @@ Capacity you pay for but do not use is spend with no return. The advice:
 - **Buy GPU capacity to match demand**: Capacity Blocks for ML for planned bursts like training, Savings Plans or reserved capacity for a steady baseline, Spot only for work that can be interrupted.
 - **Pick the right Bedrock tier per request**: Priority for customer-facing features, Flex for evaluation jobs that can wait, and batch inference when you do not need an immediate answer (up to 50% cheaper than on-demand).
 - **Right-size the accelerator**: you do not always need the biggest GPU. Match the instance to the model, and use SageMaker Inference Recommender to check.
-- **Share GPUs between teams**: idle GPUs owned by one team while another team waits is a common waste. Kueue on Amazon EKS lets teams share quotas, borrow and lend capacity.
+- **Share GPUs between teams**: idle GPUs owned by one team while another team waits is a common waste. [Kueue](https://kueue.sigs.k8s.io/) on Amazon EKS lets teams share quotas, borrow and lend capacity.
 
 ### Technology levers
 
@@ -161,7 +161,7 @@ Inference demand follows the working day: most agents are still driven by humans
 
 To decide, Datadog uses a model inspired by the **electricity spot market** in Europe: at any time, they compute the marginal cost of serving one more token for each workload, and move spare GPU capacity to the workload with the highest marginal cost.
 
-The cluster runs on Kubernetes with a customized fork of **Kueue**. Each team has a quota for training and can use capacity other teams do not use. The online inference pool can grow into other pools when demand is high. All training and inference systems are built to be **interrupted**: a job gets from a few seconds to 15 minutes to save a checkpoint. The fleet mixes many GPU generations. With this setup, GPU utilization is in the **low 90%**.
+The cluster runs on Kubernetes with a customized fork of **[Kueue](https://kueue.sigs.k8s.io/)**. Each team has a quota for training and can use capacity other teams do not use. The online inference pool can grow into other pools when demand is high. All training and inference systems are built to be **interrupted**: a job gets from a few seconds to 15 minutes to save a checkpoint. The fleet mixes many GPU generations. With this setup, GPU utilization is in the **low 90%**.
 
 For the few workloads that make up most of the traffic, Datadog runs a **custom inference stack** with its own kernels. One version of Bits AI reaches about 1,000 tokens per second. They also use coding agents to optimize this inference code automatically, which brings gains of tens of percent on these workloads.
 
