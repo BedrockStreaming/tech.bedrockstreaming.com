@@ -174,7 +174,7 @@ For the few workloads that make up most of the traffic, Datadog runs a **custom 
 Datadog trains its own models for two reasons:
 
 - **More capable agents**: models post-trained for software and observability tasks.
-- **Native understanding of observability**: models pre-trained from scratch on logs, traces, metrics and time series, treated as a modality like images. One example is **Toto**, a time series forecasting model. The long-term idea is close to "world models" in self-driving: predict the future state of an infrastructure and evaluate "what if" changes.
+- **Native understanding of observability**: models pre-trained from scratch on logs, traces, metrics and time series, treated as a modality like images. One example is **[Toto](https://github.com/datadog/toto)**, a time series forecasting model. The long-term idea is close to "world models" in self-driving: predict the future state of an infrastructure and evaluate "what if" changes.
 
 For reinforcement learning, Datadog built its own stack (Harmony) with a single code base for training and inference. It has three parts: a Python SDK for researchers to write RL recipes, a control plane that manages resources at scale, and fast custom model code that only runs a handful of basic instructions.
 
