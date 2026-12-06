@@ -182,7 +182,6 @@ We use **[Wiz](https://www.wiz.io/){:target="_blank"}** to detect vulnerabilitie
 
 - **Prioritize by reachability, not by score.** A critical CVE in an image that is not exposed matters less than a high one on a public endpoint. Our tooling already gives us exposure context: we want to make it the main input of our prioritization.
 - **Measure the time an issue stays live.** A patching SLA per severity is not the right target anymore. What matters is how long a vulnerability stays reachable in production.
-- **Set the goal at 100x.** Small improvements to the current process will not be enough when the volume keeps growing every month.
 - **Generate the fix, not only the ticket.** A finding with its context and a proposed change (a dependency bump, a base image update) saves a lot of back and forth between security, infrastructure and product teams.
 - **Watch the supply chain.** Dependencies and base images are where many of our CVEs come from, and where a malicious package could enter.
 - **Keep humans in charge.** The goal is not to remove people from the loop, but to let them spend their time on judgment and on the hard problems, not on repetitive patching.
