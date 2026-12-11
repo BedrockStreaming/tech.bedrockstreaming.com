@@ -26,9 +26,7 @@ The summit ran three parallel rooms, so we split up and compared notes during th
 - **Room 2:** AI product development, practical implementation, adoption challenges and change management.
 - **Room 3:** workshops and masterclasses, with a more hands-on approach.
 
-Coffee breaks took place in Pavilion 4, which quickly became the real networking hub. Coffee, water and a generous lunch were available all day, which kept the conversations going between sessions.
-
-![The lunch buffet at the Lisbon AI Summit](/images/posts/2026-11-30-lisbon-ai-summit-2026/lunch.jpg)
+Coffee breaks took place in Pavilion 4, which quickly became the real networking hub between sessions.
 
 ---
 
