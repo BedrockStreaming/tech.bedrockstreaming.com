@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>
+      (function () {
+        var ORDER = ['system', 'light', 'dark'];
+        var LABEL = {
+          system: 'Use system theme',
+          light: 'Switch to light theme',
+          dark: 'Switch to dark theme',
+        };
+        var media = matchMedia('(prefers-color-scheme: dark)');
+
+        function parsePreference(value) {
+          return ORDER.indexOf(value) === -1 ? 'system' : value;
+        }
+
+        function readPreference() {
+          try {
+            return parsePreference(localStorage.getItem('theme'));
+          } catch (e) {
+            return 'system';
+          }
+        }
+
+        function writePreference(value) {
+          try {
+            localStorage.setItem('theme', value);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function resolveTheme(value) {
+          if (value === 'light' || value === 'dark') return value;
+          return media.matches ? 'dark' : 'light';
+        }
+
+        function nextPreference(value) {
+          return ORDER[(ORDER.indexOf(value) + 1) % ORDER.length];
+        }
+
+        function apply(value) {
+          var root = document.documentElement;
+          root.setAttribute('data-theme-preference', value);
+          root.setAttribute('data-theme', resolveTheme(value));
+          var button = document.getElementById('theme-toggle');
+          if (button) button.setAttribute('aria-label', LABEL[nextPreference(value)]);
+        }
+
+        function onSchemeChange() {
+          if (preference !== 'system') return;
+          document.documentElement.setAttribute('data-theme', resolveTheme(preference));
+        }
+
+        function onToggle() {
+          var next = nextPreference(preference);
+          if (!writePreference(next)) next = 'system';
+          preference = next;
+          apply(preference);
+        }
+
+        function bind() {
+          var button = document.getElementById('theme-toggle');
+          if (!button) return;
+          apply(preference);
+          button.addEventListener('click', onToggle);
+        }
+
+        var preference = readPreference();
+        apply(preference);
+        media.addEventListener('change', onSchemeChange);
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+        else bind();
+      })();
+    </script><script>
+      (function () {
+        var clicked;
+        addEventListener('click', function (event) {
+          clicked = event.target instanceof Element ? event.target.closest('a') : undefined;
+        }, true);
+        function nearClick(el) {
+          var card = clicked && clicked.closest('article, li');
+          return clicked ? el.contains(clicked) || clicked.contains(el) || Boolean(card && card.contains(el)) : false;
+        }
+        function morph(url) {
+          var path = new URL(url).pathname;
+          var used = {};
+          var elements = Array.prototype.slice.call(document.querySelectorAll('[data-morph]'));
+          elements.forEach(function (el) {
+            el.style.viewTransitionName = '';
+          });
+          elements
+            .filter(function (el) {
+              return new URL(el.getAttribute('data-morph-href'), location.href).pathname === path;
+            })
+            .sort(function (a, b) {
+              return Number(nearClick(b)) - Number(nearClick(a));
+            })
+            .forEach(function (el) {
+              var name = el.getAttribute('data-morph');
+              if (used[name]) return;
+              used[name] = true;
+              el.style.viewTransitionName = name;
+            });
+        }
+        addEventListener('pageswap', function (event) {
+          if (event.viewTransition && event.activation) morph(event.activation.entry.url);
+        });
+        addEventListener('pagereveal', function (event) {
+          var activation = window.navigation && navigation.activation;
+          if (event.viewTransition && activation && activation.navigationType === 'traverse' && activation.from) morph(activation.from.url);
+        });
+      })();
+    </script><link rel="shortcut icon" href="/assets/favicon.png" type="image/x-icon"><link rel="stylesheet" href="/pagefind/pagefind-ui.css"><script>
+          var _paq = (window._paq = window._paq || []);
+          _paq.push(['trackPageView']);
+          _paq.push(['enableLinkTracking']);
+          (function () {
+            var u = 'https://bedrockstreaming.matomo.cloud/';
+            _paq.push(['setTrackerUrl', u + 'matomo.php']);
+            _paq.push(['setSiteId', '2']);
+            var d = document,
+              g = d.createElement('script'),
+              s = d.getElementsByTagName('script')[0];
+            g.async = true;
+            g.src = '//cdn.matomo.cloud/bedrockstreaming.matomo.cloud/matomo.js';
+            s.parentNode.insertBefore(g, s);
+          })();
+        </script><title>re:Invent 2026: how Datadog optimizes cost per token for GenAI at scale | Bedrock Tech Blog</title><meta name="description" content="Notes from AWS re:Invent 2026 session AIM3317: why AI agents make token cost an architecture problem, the levers AWS offers, and how Datadog runs GenAI at scale."><link rel="canonical" href="https://tech.bedrockstreaming.com/2026/12/08/reinvent-2026-datadog-cost-per-token.html"><meta property="og:title" content="re:Invent 2026: how Datadog optimizes cost per token for GenAI at scale"><meta property="og:description" content="Notes from AWS re:Invent 2026 session AIM3317: why AI agents make token cost an architecture problem, the levers AWS offers, and how Datadog runs GenAI at scale."><meta property="og:url" content="https://tech.bedrockstreaming.com/2026/12/08/reinvent-2026-datadog-cost-per-token.html"><meta property="og:site_name" content="Bedrock Tech Blog"><meta property="og:locale" content="en_US"><meta property="og:image" content="https://tech.bedrockstreaming.com/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/thumbnail.jpg"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-12-08T00:00:00.000Z"><meta name="author" content="Guillaume Bouyge"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"re:Invent 2026: how Datadog optimizes cost per token for GenAI at scale","description":"Notes from AWS re:Invent 2026 session AIM3317: why AI agents make token cost an architecture problem, the levers AWS offers, and how Datadog runs GenAI at scale.","author":{"@type":"Person","name":"Guillaume Bouyge"},"datePublished":"2026-12-08T00:00:00.000Z","dateModified":"2026-12-08T00:00:00.000Z","url":"https://tech.bedrockstreaming.com/2026/12/08/reinvent-2026-datadog-cost-per-token.html","mainEntityOfPage":{"@type":"WebPage","@id":"https://tech.bedrockstreaming.com/2026/12/08/reinvent-2026-datadog-cost-per-token.html"}}</script><link rel="alternate" type="application/atom+xml" title="Bedrock Tech Blog" href="https://tech.bedrockstreaming.com/feed.xml"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="re:Invent 2026: how Datadog optimizes cost per token for GenAI at scale"><meta name="twitter:description" content="This article is part of a series on AWS re:Invent 2026, written by Bedrock Streaming team members who attended the event. Why is my AI bill going up, and wha..."><meta name="twitter:image" content="https://tech.bedrockstreaming.com/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/thumbnail.jpg"><meta name="twitter:image:alt" content="re:Invent 2026: how Datadog optimizes cost per token for GenAI at scale"><style>.teasers{flex-direction:column;display:flex}.shell>.teasers,.shell>.pagination{padding-inline:max(var(--gutter), calc((100% - var(--content)) / 2))}.shell>.teasers:last-child,.shell>.pagination{padding-bottom:var(--space-8)}.teaser{border-top:1px solid var(--border);grid-template-columns:1fr;align-items:start;gap:1rem 1.75rem;padding:1.35rem 0;display:grid}.teaser-date{color:var(--muted);margin:0;padding-top:.35rem;font-size:.95rem}.teaser-avatars{padding-top:.15rem;display:flex}.teaser-avatars img,.avatar-fallback{object-fit:cover;border:2px solid var(--bg);border-radius:50%;width:2.25rem;height:2.25rem;margin-left:-.45rem}.teaser-avatars :first-child{margin-left:0}.avatar-fallback{background:var(--surface);color:var(--text);place-items:center;font-size:.72rem;font-weight:500;display:grid}.teaser-meta{margin:var(--space-3) 0 0;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;flex-wrap:wrap;align-items:center;gap:.35rem .75rem;font-size:.8rem;display:flex}.teaser-meta a{color:inherit;text-decoration:none}.teaser .excerpt{color:var(--muted);-webkit-line-clamp:2;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden}.teaser h2,.teaser h3{font-family:var(--font-body);text-transform:none;letter-spacing:-.015em;margin:0 0 var(--space-3);font-size:1.65rem;font-weight:500;line-height:1.3}.teaser h2 a,.teaser h3 a{color:inherit;text-decoration:none}.teaser h2 a:hover,.teaser h3 a:hover{color:var(--link)}.teaser .excerpt>:first-child{margin-top:0}.teaser .excerpt>:last-child{margin-bottom:0}.pagination{justify-content:space-between;gap:var(--space-4);margin-top:var(--space-5);font-size:var(--text-meta);align-items:center;display:flex}.pagination a{color:var(--text);letter-spacing:.08em;text-transform:uppercase;text-decoration:none}.pagination a:hover{color:var(--link)}@container page (width>=50rem){.teaser{grid-template-columns:7.5rem minmax(0,1fr) auto}}
+.cover{--cover-height:16rem;--g1:var(--black);--g2:var(--ink);height:var(--cover-height);color:var(--pearl);background:linear-gradient(115deg, var(--g1), var(--g2));clip-path:none;position:relative;overflow:hidden;container-type:inline-size}.cover img{object-fit:cover;filter:grayscale();mix-blend-mode:luminosity;width:100%;height:100%;position:absolute;inset:0}.cover:after{content:"";pointer-events:none;background:linear-gradient(#00000014 42%,#000000b8);position:absolute;inset:0}.cover .echo{max-width:94%;font-size:11cqi;top:2cqi;right:3cqi}.cover-copy{z-index:1;height:100%;padding:var(--space-5);padding-left:var(--space-5);flex-direction:column;justify-content:flex-end;display:flex;position:relative}.cover-copy h1,.cover-copy p{margin:0}.cover-copy h1{font-size:var(--text-h1);color:var(--pearl)}@container page (width>=50rem){.cover{--cover-height:22rem;clip-path:polygon(calc(var(--cut) * var(--cover-height)) 0, 100% 0, 100% 100%, 0 100%)}.cover-copy{padding-left:calc(var(--cut) * var(--cover-height) + var(--space-5))}}
+.article-layout{grid-template-columns:minmax(0, var(--measure));gap:var(--space-7);width:min(var(--content), 100%);padding:var(--space-7) var(--gutter) 0;justify-content:center;align-items:start;margin:0 auto;display:grid}.article-head{grid-column:1/-1}.article-head .chips{margin-bottom:var(--space-5)}.article-head .title{margin:0 0 var(--space-4);font-size:var(--text-h1)}.article-head .lede{max-width:var(--measure);margin-bottom:var(--space-5);color:var(--muted)}.article-head .meta{margin-bottom:var(--space-6)}.cover.article-cover{clip-path:none}.article-cover:after{content:none}.toc{top:calc(var(--header-height) + 1rem);max-height:calc(100vh - var(--header-height) - 2rem);font-size:var(--text-meta);display:none;position:sticky;overflow:auto}.toc p{margin:0 0 var(--space-2)}.toc ol{margin:0;padding:0;list-style:none}.toc li{margin:.35rem 0}.toc a{color:var(--muted);text-decoration:none}.toc a:hover{color:var(--link)}.toc .depth-3{padding-left:.8rem}.toc-mobile{margin-bottom:var(--space-5);border:1px solid var(--border);background:var(--surface);padding:.6rem .9rem;display:block}.toc-mobile summary{cursor:pointer;letter-spacing:.12em;text-transform:uppercase;font-size:var(--text-tag)}.author-card{gap:var(--space-5);margin:var(--space-8) 0 var(--space-7);padding:var(--space-5);border:1px solid var(--border);background:var(--surface);flex-wrap:wrap;display:flex}.author-card article{gap:var(--space-4);align-items:center;min-width:14rem;display:flex}.author-card img{object-fit:cover;border-radius:50%;width:4.5rem;height:4.5rem}.author-card p{margin:0;font-size:1.25rem;font-weight:500}.author-card .kicker{margin-bottom:var(--space-1);display:block}.author-card a{color:inherit;text-decoration:none}.author-card a:hover{color:var(--link)}.related,.post-nav{width:100%;padding-left:max(var(--gutter), calc((100% - var(--content)) / 2));padding-right:max(var(--gutter), calc((100% - var(--content)) / 2));margin-left:0;margin-right:0}.related{background:var(--surface);border-top:4px solid var(--ink);padding-top:var(--space-8);padding-bottom:var(--space-6);margin-top:0}html[data-theme=dark] .related,html[data-theme=dark] .post-nav{border-top-color:var(--iris)}.related h2{font-size:var(--text-h2);margin-bottom:var(--space-4)}.post-nav{gap:var(--space-5);padding-top:var(--space-7);padding-bottom:var(--space-8);border-top:4px solid var(--ink);grid-template-columns:1fr;margin-top:0;margin-bottom:0;display:grid}.post-nav a{color:inherit;text-decoration:none}.post-nav a:hover{color:var(--link)}.post-nav p{color:var(--muted);font-size:var(--text-tag);letter-spacing:.15em;text-transform:uppercase;margin:0}.post-nav .next{text-align:left}.youtube-facade{background:var(--black);cursor:pointer;aspect-ratio:16/9;border:0;width:100%;padding:0;display:block;position:relative}.youtube-facade img{object-fit:cover;width:100%;height:100%;margin:0}.youtube-facade span{background:var(--scarlet);color:var(--white);font-size:var(--text-tag);letter-spacing:.15em;text-transform:uppercase;padding:.7rem .9rem;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}@container page (width>=50rem){.article-cover{--cover-height:20rem}.post-nav{grid-template-columns:1fr 1fr}.post-nav .next{text-align:right}}@container page (width>=68.75rem){.article-layout{grid-template-columns:minmax(0, var(--measure)) 15rem}.toc{display:block}.toc-mobile{display:none}}
+</style><link rel="stylesheet" href="/_astro/Base.rGuGVuNo.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Bedrock Tech Blog"><img alt="" src="/images/common/br-site-logo.jpg"><span class="brand-name">Bedrock Tech blog</span></a><button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"></path></svg><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6 18 18M18 6 6 18"></path></svg></button><nav class="site-nav" id="site-nav" aria-label="Sections"><a href="/">Articles</a><a href="/talks/">Talks</a><a href="/tags/">Topics</a><a href="/oss/">Open source</a><a href="https://bedrockstreaming.com/career/">Jobs</a></nav><div class="header-actions"><button class="search-trigger" id="search-open" type="button" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M16 16.5 20 20.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><span>Search</span><kbd class="key">⌘K</kbd></button><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme"><svg class="icon-system" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"></rect><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 20h8M12 16v4"></path></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"></circle><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"></path></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.5 3.1a8.5 8.5 0 1 0 6.4 13.3A7 7 0 0 1 14.5 3.1Z"></path></svg></button></div></header><div class="shell" id="content"><div class="article-layout"><header class="article-head"><ul class="chips"><li><a class="chip" href="/tags/#ai">AI</a></li><li><a class="chip" href="/tags/#platform">Platform</a></li><li><a class="chip" href="/tags/#architecture">Architecture</a></li></ul><h1 class="title" style="view-transition-name:title-2026-12-08-reinvent-2026-datadog-cost-per-token">re:Invent 2026: how Datadog optimizes cost per token for GenAI at scale</h1><p class="lede">Notes from AWS re:Invent 2026 session AIM3317: why AI agents make token cost an architecture problem, the levers AWS offers, and how Datadog runs GenAI at scale.</p><p class="meta"><span>Guillaume Bouyge</span><time datetime="2026-12-08">December 08, 2026</time><span class="lang">en</span><span>12 min</span></p><div class="cover article-cover" style="--g1:#3402F0;--g2:#50F1D7;view-transition-name:cover-2026-12-08-reinvent-2026-datadog-cost-per-token"><img src="/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/thumbnail.jpg" alt=""><p class="echo" aria-hidden="true">Invent</p></div></header><article data-pagefind-body><details class="toc-mobile"><summary>On this page</summary><ol><li class="depth-2"><a href="#part-1-why-token-cost-is-now-an-architecture-problem">Part 1: why token cost is now an architecture problem</a></li><li class="depth-3"><a href="#the-token-math-has-changed">The token math has changed</a></li><li class="depth-3"><a href="#tactics-are-not-a-system">Tactics are not a system</a></li><li class="depth-3"><a href="#the-lever-map">The lever map</a></li><li class="depth-3"><a href="#governance-levers-on-aws">Governance levers on AWS</a></li><li class="depth-3"><a href="#platform-levers-on-aws">Platform levers on AWS</a></li><li class="depth-3"><a href="#technology-levers">Technology levers</a></li><li class="depth-2"><a href="#part-2-datadogs-ai-at-scale">Part 2: Datadog’s AI at scale</a></li><li class="depth-3"><a href="#not-all-ai-usage-is-equal">Not all AI usage is equal</a></li><li class="depth-3"><a href="#governance-one-central-ai-gateway">Governance: one central AI gateway</a></li><li class="depth-3"><a href="#abstract-the-model">Abstract the model</a></li><li class="depth-3"><a href="#the-evaluation-hub">The evaluation hub</a></li><li class="depth-3"><a href="#protect-the-developer-experience">Protect the developer experience</a></li><li class="depth-3"><a href="#platform-one-fleet-day-and-night">Platform: one fleet, day and night</a></li><li class="depth-3"><a href="#technology-training-their-own-models">Technology: training their own models</a></li><li class="depth-2"><a href="#bringing-it-together">Bringing it together</a></li><li class="depth-2"><a href="#what-we-take-away-at-bedrock">What we take away at Bedrock</a></li><li class="depth-2"><a href="#credits">Credits</a></li></ol></details><div class="prose"><blockquote>
+<p>This article is part of a <a href="/2026/12/08/aws-reinvent-2026.html">series on AWS re:Invent 2026</a>, written by Bedrock Streaming team members who attended the event.</p>
+</blockquote>
+<p>Why is my AI bill going up, and what can I do about it? This was the single question of the session <strong>“How Datadog optimizes cost per token for GenAI at scale”</strong> (AIM3317, level 300) at AWS re:Invent 2026 in Las Vegas.</p>
+<p><strong><a href="https://www.linkedin.com/in/sujatha-kuppuraju-a8212662">Sujatha Kuppuraju</a> (AWS)</strong> opened with the general picture: why AI agents change the cost model and which levers AWS offers. <strong>Julien Launay (Datadog)</strong>, who runs the AI infrastructure team at Datadog, then explained how Datadog uses these levers to serve tens of trillions of tokens a month.</p>
+<aside class="callout">
+<p class="kicker">About the illustrations</p>
+<p>Illustrations in this article are our own diagrams, based on the content presented by Sujatha Kuppuraju and Julien Launay. All credit for the ideas, figures and examples goes to the speakers, Datadog and AWS.</p>
+</aside>
+<hr>
+<h2 id="part-1-why-token-cost-is-now-an-architecture-problem">Part 1: why token cost is now an architecture problem<a href="#part-1-why-token-cost-is-now-an-architecture-problem" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<h3 id="the-token-math-has-changed">The token math has changed<a href="#the-token-math-has-changed" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p><img src="/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/agent-context.png" alt="Chat versus agent: the context grows on every call">
+<em>Diagram based on the talk by Sujatha Kuppuraju (AWS) and Julien Launay (Datadog), AWS re:Invent 2026.</em></p>
+<p>With a chat, the cost is easy to predict: one prompt, one response, a bounded context.</p>
+<p>An agent works in a loop: it plans, calls a tool, reads the result, plans again. A single task can take dozens of model calls. On every call, the agent sends the instructions <strong>and the full history so far</strong>. The context grows with each step, so the number of tokens per task keeps going up.</p>
+<p>This is why token cost is no longer only a billing topic. It is an architecture topic.</p>
+<h3 id="tactics-are-not-a-system">Tactics are not a system<a href="#tactics-are-not-a-system" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>Most teams start with the same list: a cheaper model tier, prompt caching, shorter prompts, trimmed context, limits on agents, self-hosting. All of these work. But they are tactics, not a system. They do not tell you who uses which tokens, for what, and whether the capacity you pay for is used well.</p>
+<h3 id="the-lever-map">The lever map<a href="#the-lever-map" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p><img src="/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/three-levers.png" alt="Three families of levers: governance, platform, technology">
+<em>Diagram based on the talk by Sujatha Kuppuraju (AWS) and Julien Launay (Datadog), AWS re:Invent 2026.</em></p>
+<p>To operate at scale, the speaker proposed three families of levers, to address <strong>from day one</strong>:</p>
+<ul>
+<li><strong>Governance</strong>: who uses which model, for what, and is the cost visible?</li>
+<li><strong>Platform</strong>: how efficiently does the capacity you pay for turn into tokens?</li>
+<li><strong>Technology</strong>: how many tokens do you use, and what does each one cost?</li>
+</ul>
+<p>Governance is the one teams skip most often. It is easy to skip at the start and hard to add later.</p>
+<h3 id="governance-levers-on-aws">Governance levers on AWS<a href="#governance-levers-on-aws" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<ul>
+<li><strong>Attribution</strong>: every Amazon Bedrock call is tied to an IAM user or role. Add tags (team, cost center, line of business) to these identities and enable them as cost allocation tags in billing. Use Bedrock Projects or application inference profiles to attribute cost per application, and request metadata in invocation logs to attribute per prompt.</li>
+<li><strong>Spend alerts and limits</strong>: enable AWS Budgets and Cost Anomaly Detection, built on the same tags, so you learn about a spike before the monthly bill. For agents, the Amazon Bedrock AgentCore harness lets you set a maximum number of iterations and tokens per run.</li>
+<li><strong>Evaluation-driven model choice</strong>: most of the time you do not need the biggest model. Do not pick a model from public leaderboards. Run your own evaluations on your own use cases (Amazon Bedrock Evaluations, AgentCore Evaluations for agents).</li>
+<li><strong>Routing</strong>: a central LLM gateway gives you one place to route, tag and apply policies. Bedrock Intelligent Prompt Routing covers simple two-model cases.</li>
+</ul>
+<h3 id="platform-levers-on-aws">Platform levers on AWS<a href="#platform-levers-on-aws" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>Capacity you pay for but do not use is spend with no return. The advice:</p>
+<ul>
+<li><strong>Buy GPU capacity to match demand</strong>: Capacity Blocks for ML for planned bursts like training, Savings Plans or reserved capacity for a steady baseline, Spot only for work that can be interrupted.</li>
+<li><strong>Pick the right Bedrock tier per request</strong>: Priority for customer-facing features, Flex for evaluation jobs that can wait, and batch inference when you do not need an immediate answer (up to 50% cheaper than on-demand).</li>
+<li><strong>Right-size the accelerator</strong>: you do not always need the biggest GPU. Match the instance to the model, and use SageMaker Inference Recommender to check.</li>
+<li><strong>Share GPUs between teams</strong>: idle GPUs owned by one team while another team waits is a common waste. <a href="https://kueue.sigs.k8s.io/">Kueue</a> on Amazon EKS lets teams share quotas, borrow and lend capacity.</li>
+</ul>
+<h3 id="technology-levers">Technology levers<a href="#technology-levers" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>These are the ones most teams already know:</p>
+<ul>
+<li><strong>Send fewer tokens</strong>: trim prompts, and do not send the full history to every agent call. Use a sliding window or a summary.</li>
+<li><strong>Reuse what repeats</strong>: turn on prompt caching. Put the stable parts first (system prompt, tool definitions) so they form the cached prefix, and the changing parts last.</li>
+<li><strong>Right-size the model</strong> for each use case, based on your evaluations.</li>
+</ul>
+<p>Each lever is easy on its own. Pulling all three at scale is harder, and this is where Datadog came in.</p>
+<hr>
+<h2 id="part-2-datadogs-ai-at-scale">Part 2: Datadog’s AI at scale<a href="#part-2-datadogs-ai-at-scale" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<h3 id="not-all-ai-usage-is-equal">Not all AI usage is equal<a href="#not-all-ai-usage-is-equal" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>Datadog uses AI in two ways: AI in its products (for example the Bits AI agents for SRE and security investigations) and AI for its own teams. By token volume, about <strong>50%</strong> goes to customer-facing features, <strong>30%</strong> to internal developer productivity and <strong>20%</strong> to R&#x26;D (evaluations, new products).</p>
+<p><img src="/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/usage-split.png" alt="At Datadog, AI coding is about 30% of tokens but about 60% of costs">
+<em>Diagram based on the talk by Sujatha Kuppuraju (AWS) and Julien Launay (Datadog), AWS re:Invent 2026.</em></p>
+<p>In dollars, the picture is different: <strong>AI coding is about 30% of tokens but about 60% of the cost</strong>.</p>
+<p>The challenges Datadog faced while scaling were model fragmentation (every team picking its own model, with a new model every week), uneven agent spend, GPU scarcity, very different inference workloads, and the need for more control over its main workloads.</p>
+<p>The goal was not to spend less. Julien said it plainly: spend on AI will keep growing. What matters is <strong>more intelligence per dollar</strong>: analyze more logs and time series, investigate more alerts, solve more issues on their own. Customers do not ask Datadog to spend less on Bits AI, they ask Bits AI to do more.</p>
+<h3 id="governance-one-central-ai-gateway">Governance: one central AI gateway<a href="#governance-one-central-ai-gateway" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>Datadog has a central AI platform organization. Product teams build features, and the platform team builds shared infrastructure: the gateway, model serving, and training clusters.</p>
+<p><img src="/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/ai-gateway.png" alt="One AI gateway between clients and model backends">
+<em>Diagram based on the talk by Sujatha Kuppuraju (AWS) and Julien Launay (Datadog), AWS re:Invent 2026.</em></p>
+<p>Every model call (LLMs, decision models, embeddings) goes through the <strong>Datadog AI Gateway</strong>, which became a public product the week of re:Invent. Datadog uses it internally on tens of trillions of tokens a month. It gives them:</p>
+<ul>
+<li><strong>Attribution and traceability</strong>: which team and feature spends what, and where.</li>
+<li><strong>One control plane</strong>: routing decisions and policies in one place, for example who gets access to the most expensive models based on budget.</li>
+<li><strong>Compliance checks</strong>: routing based on region constraints, such as keeping EU traffic on EU endpoints for GDPR.</li>
+</ul>
+<h3 id="abstract-the-model">Abstract the model<a href="#abstract-the-model" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>Each provider has its own format for tool calls, reasoning and parameters. The gateway includes a <strong>translation layer</strong> that converts requests, so any client (an application, a coding CLI, a direct API call) can reach any model behind it: a proprietary API, Amazon Bedrock or Datadog’s own GPUs.</p>
+<p>A concrete example: developers wanted to try a new model, but did not want to leave their usual coding tool. With the translation layer, Datadog exposes the new model inside the tools they already use. The cost of switching from one model to another drops to almost zero.</p>
+<p>Datadog goes further: product teams can no longer pick a specific model. They pick a <strong>capability tier</strong> (high performance, balanced, low cost). The gateway maps each tier to the best model and the best backend at that moment, for example where Datadog has the most remaining commitment. When a better model comes out, it is swapped behind the tier once, and every feature benefits within days, with no code change.</p>
+<h3 id="the-evaluation-hub">The evaluation hub<a href="#the-evaluation-hub" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>Rule at Datadog: <strong>every AI feature above a certain spend must have an evaluation registered in the evaluation hub</strong>. When a new model is released, it is connected to the hub and run on all evaluations within a few days.</p>
+<p>Two views matter:</p>
+<ul>
+<li><strong>The Pareto frontier</strong>: the best performance you can get for each cost. Models below the curve are not worth using.</li>
+<li><strong>Evaluation stability</strong>: models end up saturating old evaluations, which then cannot tell them apart. Datadog has full teams that keep building new evaluations, so the best models still spread out at the top.</li>
+</ul>
+<p>Julien was clear that building and maintaining evaluations is one of the hardest parts and where they spend the most engineering effort. A/B test results are also used, but they are expensive and so less frequent.</p>
+<h3 id="protect-the-developer-experience">Protect the developer experience<a href="#protect-the-developer-experience" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p><img src="/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/cache-savings.png" alt="5-minute versus 1-hour prompt cache: about 25% savings on AI coding">
+<em>Diagram based on the talk by Sujatha Kuppuraju (AWS) and Julien Launay (Datadog), AWS re:Invent 2026.</em></p>
+<p>Datadog works on the idea that most developer spend is justified. There are <strong>no hard limits</strong> for developers. When usage gets close to a threshold, the developer gets a Slack notification and can <strong>self-approve</strong> to keep working. The goal is only to catch mistakes, like a job left running or the wrong model selected.</p>
+<p>Cost control focuses on changes that developers do not see. The best example is the <strong>prompt cache hit rate</strong>. Looking at the gateway data, the team saw that cache hits for one coding tool were much lower than for the others. The cause: a default cache duration of 5 minutes. With long-running agent sessions, developers often come back after more than 5 minutes (sometimes just because reading the output takes time), and the cache has expired.</p>
+<p>They added a rule in the gateway to use a <strong>1-hour cache</strong> instead of 5 minutes for some tasks and users. After a one-week A/B test, they rolled it out. Result: <strong>about 25% savings on AI coding spend</strong>, which Julien described as millions of dollars. His advice: always monitor your cache hit rates, a change in a tool or a prompt can silently break them.</p>
+<p><strong>Governance takeaways:</strong> one gateway for all traffic, abstract the model and let evaluations and company-wide policies choose it, and find savings that do not hurt the developer experience.</p>
+<hr>
+<h3 id="platform-one-fleet-day-and-night">Platform: one fleet, day and night<a href="#platform-one-fleet-day-and-night" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>Behind the gateway, models run on several backends: Datadog’s own GPUs, Amazon Bedrock and other inference providers. The same model can be served by different backends, and Datadog switches capacity between them.</p>
+<p>Self-hosting works like a commitment: it only saves money when the fleet is well sized and used. On-demand APIs are great for flexibility, self-hosting makes sense at high volume, and running it takes real engineering effort. Datadog keeps dashboards on all providers and keeps checking where each workload should run.</p>
+<p><img src="/images/posts/2026-12-08-reinvent-2026-datadog-cost-per-token/one-fleet.png" alt="The same GPUs run training at night and inference during the day">
+<em>Diagram based on the talk by Sujatha Kuppuraju (AWS) and Julien Launay (Datadog), AWS re:Invent 2026.</em></p>
+<p>Inference demand follows the working day: most agents are still driven by humans who work 9 to 5. So Datadog uses the <strong>same GPUs</strong> for different jobs over 24 hours:</p>
+<ul>
+<li>At night, the fleet mostly runs <strong>training</strong>.</li>
+<li>During the day, it mostly serves <strong>online inference</strong>.</li>
+<li><strong>Batch inference</strong> (for example synthetic data generation, trillions of tokens) fills the gaps.</li>
+</ul>
+<p>To decide, Datadog uses a model inspired by the <strong>electricity spot market</strong> in Europe: at any time, they compute the marginal cost of serving one more token for each workload, and move spare GPU capacity to the workload with the highest marginal cost.</p>
+<p>The cluster runs on Kubernetes with a customized fork of <strong><a href="https://kueue.sigs.k8s.io/">Kueue</a></strong>. Each team has a quota for training and can use capacity other teams do not use. The online inference pool can grow into other pools when demand is high. All training and inference systems are built to be <strong>interrupted</strong>: a job gets from a few seconds to 15 minutes to save a checkpoint. The fleet mixes many GPU generations. With this setup, GPU utilization is in the <strong>low 90%</strong>.</p>
+<p>For the few workloads that make up most of the traffic, Datadog runs a <strong>custom inference stack</strong> with its own kernels. One version of Bits AI reaches about 1,000 tokens per second. They also use coding agents to optimize this inference code automatically, which brings gains of tens of percent on these workloads.</p>
+<p><strong>Platform takeaways:</strong> treat GPUs, clouds and providers as one “token capacity”, route workloads based on marginal cost, and specialize the serving stack only for the highest-impact workloads.</p>
+<hr>
+<h3 id="technology-training-their-own-models">Technology: training their own models<a href="#technology-training-their-own-models" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>Datadog trains its own models for two reasons:</p>
+<ul>
+<li><strong>More capable agents</strong>: models post-trained for software and observability tasks.</li>
+<li><strong>Native understanding of observability</strong>: models pre-trained from scratch on logs, traces, metrics and time series, treated as a modality like images. One example is <strong><a href="https://github.com/datadog/toto">Toto</a></strong>, a time series forecasting model. The long-term idea is close to “world models” in self-driving: predict the future state of an infrastructure and evaluate “what if” changes.</li>
+</ul>
+<p>For reinforcement learning, Datadog built its own stack (Harmony) with a single code base for training and inference. It has three parts: a Python SDK for researchers to write RL recipes, a control plane that manages resources at scale, and fast custom model code that only runs a handful of basic instructions.</p>
+<p>Building RL environments is harder than for code: a coding agent can run in a sandbox, but an observability agent works on a whole infrastructure, so Datadog has to simulate entire fake infrastructures.</p>
+<p>Datadog’s own model for Bits AI reaches the performance of top frontier models at a much lower cost (the slide claimed 5 to 7 times cheaper). A quote from the talk sums up the effort needed: “the frontier is a pace, not a place”. A model that is at the frontier today is behind in two weeks.</p>
+<p>Julien also gave a strong warning. For about 99% of companies, training their own models does not make sense: it needs a lot of talent, compute and continuous work to keep up. It only pays off for very high-volume tasks.</p>
+<p><strong>Technology takeaways:</strong> fine-tune open-weight models only for your highest-volume tasks, small domain specialists can beat general models on your data, and reuse the evaluation hub for both training and model selection.</p>
+<hr>
+<h2 id="bringing-it-together">Bringing it together<a href="#bringing-it-together" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<p>There is no silver bullet. Not training your own models, not only open models, not only proprietary models. Datadog manages a <strong>portfolio</strong>: proprietary models, open models, custom models, several inference providers and its own GPUs, and makes it easy for teams to use the right one. Pulled together, the levers give more data analyzed and more features shipped for the same budget.</p>
+<h2 id="what-we-take-away-at-bedrock">What we take away at Bedrock<a href="#what-we-take-away-at-bedrock" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<ul>
+<li><strong>Start with governance.</strong> Tag every AI call by team and use case from day one, and set budget alerts. It is much harder to add later.</li>
+<li><strong>One gateway for AI traffic</strong> gives visibility, policies and the freedom to change models without changing code.</li>
+<li><strong>Measure before choosing a model.</strong> Even a small set of evaluations on our own use cases is better than public leaderboards.</li>
+<li><strong>Watch the cache hit rate.</strong> It is a simple metric, and a 25% saving on AI coding shows how much it can matter.</li>
+<li><strong>Notify, do not block.</strong> Developer trust and productivity are worth more than strict limits.</li>
+<li><strong>Know when not to build.</strong> Training custom models is only worth it at very large scale. For most teams, the other levers come first.</li>
+</ul>
+<h2 id="credits">Credits<a href="#credits" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<ul>
+<li>Talk: “How Datadog optimizes cost per token for GenAI at scale” (AIM3317), AWS re:Invent 2026.</li>
+<li>Speakers: <strong><a href="https://www.linkedin.com/in/sujatha-kuppuraju-a8212662">Sujatha Kuppuraju</a></strong> (AWS) and <strong>Julien Launay</strong> (Datadog).</li>
+<li>The diagrams in this article are our own illustrations of the content presented by the speakers. All ideas, figures and examples are theirs and belong to Datadog and Amazon Web Services.</li>
+</ul></div><section class="author-card"><article><p><span class="kicker">Author</span>Guillaume Bouyge</p></article></section></article><nav class="toc" aria-label="On this page"><p class="kicker">On this page</p><ol><li class="depth-2"><a href="#part-1-why-token-cost-is-now-an-architecture-problem">Part 1: why token cost is now an architecture problem</a></li><li class="depth-3"><a href="#the-token-math-has-changed">The token math has changed</a></li><li class="depth-3"><a href="#tactics-are-not-a-system">Tactics are not a system</a></li><li class="depth-3"><a href="#the-lever-map">The lever map</a></li><li class="depth-3"><a href="#governance-levers-on-aws">Governance levers on AWS</a></li><li class="depth-3"><a href="#platform-levers-on-aws">Platform levers on AWS</a></li><li class="depth-3"><a href="#technology-levers">Technology levers</a></li><li class="depth-2"><a href="#part-2-datadogs-ai-at-scale">Part 2: Datadog’s AI at scale</a></li><li class="depth-3"><a href="#not-all-ai-usage-is-equal">Not all AI usage is equal</a></li><li class="depth-3"><a href="#governance-one-central-ai-gateway">Governance: one central AI gateway</a></li><li class="depth-3"><a href="#abstract-the-model">Abstract the model</a></li><li class="depth-3"><a href="#the-evaluation-hub">The evaluation hub</a></li><li class="depth-3"><a href="#protect-the-developer-experience">Protect the developer experience</a></li><li class="depth-3"><a href="#platform-one-fleet-day-and-night">Platform: one fleet, day and night</a></li><li class="depth-3"><a href="#technology-training-their-own-models">Technology: training their own models</a></li><li class="depth-2"><a href="#bringing-it-together">Bringing it together</a></li><li class="depth-2"><a href="#what-we-take-away-at-bedrock">What we take away at Bedrock</a></li><li class="depth-2"><a href="#credits">Credits</a></li></ol></nav></div><section class="related"><h2 class="section-title">Related</h2><div class="teasers"><article class="teaser"><time class="teaser-date" datetime="2026-12-08">8 Dec 2026</time><h3 data-morph="title-2026-12-08-reinvent-2026-old-security-playbook-is-dead" data-morph-href="/2026/12/08/reinvent-2026-old-security-playbook-is-dead.html"><a href="/2026/12/08/reinvent-2026-old-security-playbook-is-dead.html">re:Invent 2026: the old security playbook is dead</a></h3></article><article class="teaser"><time class="teaser-date" datetime="2026-12-08">8 Dec 2026</time><h3 data-morph="title-2026-12-08-reinvent-2026-future-of-security" data-morph-href="/2026/12/08/reinvent-2026-future-of-security.html"><a href="/2026/12/08/reinvent-2026-future-of-security.html">re:Invent 2026: the future of security, from human analysis to AI agents</a></h3></article><article class="teaser"><time class="teaser-date" datetime="2026-12-08">8 Dec 2026</time><h3 data-morph="title-2026-12-08-aws-reinvent-2026" data-morph-href="/2026/12/08/aws-reinvent-2026.html"><a href="/2026/12/08/aws-reinvent-2026.html">AWS re:Invent 2026: our notes from Las Vegas</a></h3></article></div></section><nav class="post-nav" aria-label="More"><div><a href="/2026/12/08/aws-reinvent-2026.html"><p>Previous</p><div data-morph="title-2026-12-08-aws-reinvent-2026" data-morph-href="/2026/12/08/aws-reinvent-2026.html">AWS re:Invent 2026: our notes from Las Vegas</div></a></div><div class="next"><a href="/2026/12/08/reinvent-2026-future-of-security.html"><p>Next</p><div data-morph="title-2026-12-08-reinvent-2026-future-of-security" data-morph-href="/2026/12/08/reinvent-2026-future-of-security.html">re:Invent 2026: the future of security, from human analysis to AI agents</div></a></div></nav></div><footer class="site-footer"><div class="footer-zones"><div class="footer-zone footer-brand"><p>The crazy happens in the backstage</p></div><div class="footer-zone"><h2>Read</h2><ul><li><a href="/">Articles</a></li><li><a href="/talks/">Talks</a></li><li><a href="/tags/">Topics</a></li></ul></div><div class="footer-zone"><h2>Studio</h2><ul><li><a href="https://bedrockstreaming.com/career/">Jobs</a></li><li><a href="/oss/">Open source</a></li><li><a href="/lft/">Last Friday Talks</a></li><li><a href="/meetups/">Meetups</a></li></ul></div><div class="footer-zone"><h2>Follow</h2><ul><li><a href="https://github.com/BedrockStreaming">GitHub</a></li><li><a href="https://www.linkedin.com/company/bedrock-streaming">LinkedIn</a></li><li><a href="https://www.youtube.com/channel/UCSwvTdCWHS6ulRaIqdk7lNw">YouTube</a></li><li><a href="/feed.xml">RSS</a></li></ul></div></div><div class="footer-bar"><span>Bedrock Tech Blog</span><span>Search with ⌘K</span></div></footer><dialog class="search-dialog" id="search-dialog" aria-label="Search"><div id="search"></div><p class="meta" id="search-fallback">The search index is generated when the site is built.</p></dialog><script src="/pagefind/pagefind-ui.js"></script><script type="module">var e=document.getElementById(`site-nav`),t=document.getElementById(`nav-toggle`),n=document.getElementById(`content`),r=document.querySelector(`.site-footer`),i=window.matchMedia(`(min-width: 50rem)`),a=a=>{if(!(t instanceof HTMLButtonElement))return;let o=a&&!i.matches;e?.classList.toggle(`is-open`,o),t.setAttribute(`aria-expanded`,o?`true`:`false`),t.setAttribute(`aria-label`,o?`Close menu`:`Open menu`),document.body.classList.toggle(`nav-open`,o),n?.toggleAttribute(`inert`,o),r?.toggleAttribute(`inert`,o)};t?.addEventListener(`click`,()=>{a(t.getAttribute(`aria-expanded`)!==`true`)}),e?.addEventListener(`click`,e=>{let t=e.target;t instanceof Element&&t.closest(`a`)&&setTimeout(()=>a(!1),0)}),document.addEventListener(`keydown`,e=>{if(e.key!==`Escape`||t?.getAttribute(`aria-expanded`)!==`true`)return;let n=document.getElementById(`search-dialog`);n instanceof HTMLDialogElement&&n.open||a(!1)}),i.addEventListener(`change`,()=>a(!1));var o=document.getElementById(`search-dialog`),s=()=>{if(!(o instanceof HTMLDialogElement))return;o.showModal();let e=document.getElementById(`search-fallback`);if(`PagefindUI`in window&&!o.dataset.ready){let t=window.PagefindUI;new t({element:`#search`,showSubResults:!0,showImages:!1,autofocus:!0}),o.dataset.ready=`true`,e?.remove()}o.querySelector(`input`)?.focus()};document.getElementById(`search-open`)?.addEventListener(`click`,s),document.addEventListener(`keydown`,e=>{(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()===`k`&&(e.preventDefault(),o instanceof HTMLDialogElement&&o.open?o.close():s())}),document.addEventListener(`click`,async e=>{let t=e.target;if(!(t instanceof Element))return;let n=t.closest(`.code-copy`);if(n instanceof HTMLButtonElement){let e=n.closest(`.code-block`)?.querySelector(`code`)?.innerText??``;await navigator.clipboard.writeText(e);let t=n.textContent;n.textContent=`Copied`,setTimeout(()=>{n.textContent=t},1500)}let r=t.closest(`[data-youtube]`);if(r instanceof HTMLButtonElement&&r.dataset.youtube){let e=document.createElement(`iframe`);e.src=`https://www.youtube-nocookie.com/embed/${r.dataset.youtube}?autoplay=1`,e.title=r.dataset.title||`YouTube video`,e.allow=`accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture`,e.allowFullscreen=!0,r.replaceWith(e)}});</script></body></html>
