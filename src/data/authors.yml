@@ -130,6 +130,8 @@ g_sanchez:
   url: https://github.com/chubchubsancho
 h_detang:
   name: Hugo Detang
+h_marin:
+  name: Hermenegildo Marin Júnior
 h_riffiod:
   name: Hugo Riffiod
   avatar: /images/avatar/h_riffiod.jpg
@@ -264,6 +266,8 @@ q_gillie:
   name: Quentin Gillie
 q_nambot:
   name: Quentin Nambot
+r_arani:
+  name: Reza Arani
 r_panoyan:
   name: Rafi Panoyan
   url: https://twitter.com/rafipanoyan
@@ -277,6 +281,8 @@ s_masson:
   name: Sylvain Masson
 s_menassa:
   name: Serge Menassa
+s_nayem:
+  name: Shahadat Nayem
 s_haim:
   name: Sarah Haïm-Lubczanski
   url: https://twitter.com/sarahhaim
