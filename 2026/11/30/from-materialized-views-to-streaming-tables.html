@@ -1,0 +1,400 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>
+      (function () {
+        var ORDER = ['system', 'light', 'dark'];
+        var LABEL = {
+          system: 'Use system theme',
+          light: 'Switch to light theme',
+          dark: 'Switch to dark theme',
+        };
+        var media = matchMedia('(prefers-color-scheme: dark)');
+
+        function parsePreference(value) {
+          return ORDER.indexOf(value) === -1 ? 'system' : value;
+        }
+
+        function readPreference() {
+          try {
+            return parsePreference(localStorage.getItem('theme'));
+          } catch (e) {
+            return 'system';
+          }
+        }
+
+        function writePreference(value) {
+          try {
+            localStorage.setItem('theme', value);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function resolveTheme(value) {
+          if (value === 'light' || value === 'dark') return value;
+          return media.matches ? 'dark' : 'light';
+        }
+
+        function nextPreference(value) {
+          return ORDER[(ORDER.indexOf(value) + 1) % ORDER.length];
+        }
+
+        function apply(value) {
+          var root = document.documentElement;
+          root.setAttribute('data-theme-preference', value);
+          root.setAttribute('data-theme', resolveTheme(value));
+          var button = document.getElementById('theme-toggle');
+          if (button) button.setAttribute('aria-label', LABEL[nextPreference(value)]);
+        }
+
+        function onSchemeChange() {
+          if (preference !== 'system') return;
+          document.documentElement.setAttribute('data-theme', resolveTheme(preference));
+        }
+
+        function onToggle() {
+          var next = nextPreference(preference);
+          if (!writePreference(next)) next = 'system';
+          preference = next;
+          apply(preference);
+        }
+
+        function bind() {
+          var button = document.getElementById('theme-toggle');
+          if (!button) return;
+          apply(preference);
+          button.addEventListener('click', onToggle);
+        }
+
+        var preference = readPreference();
+        apply(preference);
+        media.addEventListener('change', onSchemeChange);
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+        else bind();
+      })();
+    </script><script>
+      (function () {
+        var clicked;
+        addEventListener('click', function (event) {
+          clicked = event.target instanceof Element ? event.target.closest('a') : undefined;
+        }, true);
+        function nearClick(el) {
+          var card = clicked && clicked.closest('article, li');
+          return clicked ? el.contains(clicked) || clicked.contains(el) || Boolean(card && card.contains(el)) : false;
+        }
+        function morph(url) {
+          var path = new URL(url).pathname;
+          var used = {};
+          var elements = Array.prototype.slice.call(document.querySelectorAll('[data-morph]'));
+          elements.forEach(function (el) {
+            el.style.viewTransitionName = '';
+          });
+          elements
+            .filter(function (el) {
+              return new URL(el.getAttribute('data-morph-href'), location.href).pathname === path;
+            })
+            .sort(function (a, b) {
+              return Number(nearClick(b)) - Number(nearClick(a));
+            })
+            .forEach(function (el) {
+              var name = el.getAttribute('data-morph');
+              if (used[name]) return;
+              used[name] = true;
+              el.style.viewTransitionName = name;
+            });
+        }
+        addEventListener('pageswap', function (event) {
+          if (event.viewTransition && event.activation) morph(event.activation.entry.url);
+        });
+        addEventListener('pagereveal', function (event) {
+          var activation = window.navigation && navigation.activation;
+          if (event.viewTransition && activation && activation.navigationType === 'traverse' && activation.from) morph(activation.from.url);
+        });
+      })();
+    </script><script defer src="/assets/js/vendor/mermaid.min.js" onload="mermaid.initialize({startOnLoad:true});"></script><link rel="shortcut icon" href="/assets/favicon.png" type="image/x-icon"><link rel="stylesheet" href="/pagefind/pagefind-ui.css"><script>
+          var _paq = (window._paq = window._paq || []);
+          _paq.push(['trackPageView']);
+          _paq.push(['enableLinkTracking']);
+          (function () {
+            var u = 'https://bedrockstreaming.matomo.cloud/';
+            _paq.push(['setTrackerUrl', u + 'matomo.php']);
+            _paq.push(['setSiteId', '2']);
+            var d = document,
+              g = d.createElement('script'),
+              s = d.getElementsByTagName('script')[0];
+            g.async = true;
+            g.src = '//cdn.matomo.cloud/bedrockstreaming.matomo.cloud/matomo.js';
+            s.parentNode.insertBefore(g, s);
+          })();
+        </script><title>From materialized views to streaming tables: cheaper, and finally correct | Bedrock Tech Blog</title><meta name="description" content="Our video consumption pipeline recomputed its full history on every run. Moving it from materialized views to streaming tables with CDC cut its compute costs by about 90%, and fixed data quality bu..."><link rel="canonical" href="https://tech.bedrockstreaming.com/2026/11/30/from-materialized-views-to-streaming-tables.html"><meta property="og:title" content="From materialized views to streaming tables: cheaper, and finally correct"><meta property="og:description" content="Our video consumption pipeline recomputed its full history on every run. Moving it from materialized views to streaming tables with CDC cut its compute costs by about 90%, and fixed data quality bu..."><meta property="og:url" content="https://tech.bedrockstreaming.com/2026/11/30/from-materialized-views-to-streaming-tables.html"><meta property="og:site_name" content="Bedrock Tech Blog"><meta property="og:locale" content="en_US"><meta property="og:image" content="https://tech.bedrockstreaming.com/images/common/banner_xl.jpg"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-11-30T00:00:00.000Z"><meta name="author" content="Marisa Fernandes"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"From materialized views to streaming tables: cheaper, and finally correct","description":"Our video consumption pipeline recomputed its full history on every run. Moving it from materialized views to streaming tables with CDC cut its compute costs by about 90%, and fixed data quality bu...","author":{"@type":"Person","name":"Marisa Fernandes"},"datePublished":"2026-11-30T00:00:00.000Z","dateModified":"2026-11-30T00:00:00.000Z","url":"https://tech.bedrockstreaming.com/2026/11/30/from-materialized-views-to-streaming-tables.html","mainEntityOfPage":{"@type":"WebPage","@id":"https://tech.bedrockstreaming.com/2026/11/30/from-materialized-views-to-streaming-tables.html"}}</script><link rel="alternate" type="application/atom+xml" title="Bedrock Tech Blog" href="https://tech.bedrockstreaming.com/feed.xml"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="From materialized views to streaming tables: cheaper, and finally correct"><meta name="twitter:description" content="One of our data pipelines was paying to recompute its whole history every time it ran. It turns raw video viewing events into one row per viewing session. Se..."><meta name="twitter:image" content="https://tech.bedrockstreaming.com/images/common/banner_xl.jpg"><meta name="twitter:image:alt" content="From materialized views to streaming tables: cheaper, and finally correct"><style>.teasers{flex-direction:column;display:flex}.shell>.teasers,.shell>.pagination{padding-inline:max(var(--gutter), calc((100% - var(--content)) / 2))}.shell>.teasers:last-child,.shell>.pagination{padding-bottom:var(--space-8)}.teaser{border-top:1px solid var(--border);grid-template-columns:1fr;align-items:start;gap:1rem 1.75rem;padding:1.35rem 0;display:grid}.teaser-date{color:var(--muted);margin:0;padding-top:.35rem;font-size:.95rem}.teaser-avatars{padding-top:.15rem;display:flex}.teaser-avatars img,.avatar-fallback{object-fit:cover;border:2px solid var(--bg);border-radius:50%;width:2.25rem;height:2.25rem;margin-left:-.45rem}.teaser-avatars :first-child{margin-left:0}.avatar-fallback{background:var(--surface);color:var(--text);place-items:center;font-size:.72rem;font-weight:500;display:grid}.teaser-meta{margin:var(--space-3) 0 0;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;flex-wrap:wrap;align-items:center;gap:.35rem .75rem;font-size:.8rem;display:flex}.teaser-meta a{color:inherit;text-decoration:none}.teaser .excerpt{color:var(--muted);-webkit-line-clamp:2;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden}.teaser h2,.teaser h3{font-family:var(--font-body);text-transform:none;letter-spacing:-.015em;margin:0 0 var(--space-3);font-size:1.65rem;font-weight:500;line-height:1.3}.teaser h2 a,.teaser h3 a{color:inherit;text-decoration:none}.teaser h2 a:hover,.teaser h3 a:hover{color:var(--link)}.teaser .excerpt>:first-child{margin-top:0}.teaser .excerpt>:last-child{margin-bottom:0}.pagination{justify-content:space-between;gap:var(--space-4);margin-top:var(--space-5);font-size:var(--text-meta);align-items:center;display:flex}.pagination a{color:var(--text);letter-spacing:.08em;text-transform:uppercase;text-decoration:none}.pagination a:hover{color:var(--link)}@container page (width>=50rem){.teaser{grid-template-columns:7.5rem minmax(0,1fr) auto}}
+.cover{--cover-height:16rem;--g1:var(--black);--g2:var(--ink);height:var(--cover-height);color:var(--pearl);background:linear-gradient(115deg, var(--g1), var(--g2));clip-path:none;position:relative;overflow:hidden;container-type:inline-size}.cover img{object-fit:cover;filter:grayscale();mix-blend-mode:luminosity;width:100%;height:100%;position:absolute;inset:0}.cover:after{content:"";pointer-events:none;background:linear-gradient(#00000014 42%,#000000b8);position:absolute;inset:0}.cover .echo{max-width:94%;font-size:11cqi;top:2cqi;right:3cqi}.cover-copy{z-index:1;height:100%;padding:var(--space-5);padding-left:var(--space-5);flex-direction:column;justify-content:flex-end;display:flex;position:relative}.cover-copy h1,.cover-copy p{margin:0}.cover-copy h1{font-size:var(--text-h1);color:var(--pearl)}@container page (width>=50rem){.cover{--cover-height:22rem;clip-path:polygon(calc(var(--cut) * var(--cover-height)) 0, 100% 0, 100% 100%, 0 100%)}.cover-copy{padding-left:calc(var(--cut) * var(--cover-height) + var(--space-5))}}
+.article-layout{grid-template-columns:minmax(0, var(--measure));gap:var(--space-7);width:min(var(--content), 100%);padding:var(--space-7) var(--gutter) 0;justify-content:center;align-items:start;margin:0 auto;display:grid}.article-head{grid-column:1/-1}.article-head .chips{margin-bottom:var(--space-5)}.article-head .title{margin:0 0 var(--space-4);font-size:var(--text-h1)}.article-head .lede{max-width:var(--measure);margin-bottom:var(--space-5);color:var(--muted)}.article-head .meta{margin-bottom:var(--space-6)}.cover.article-cover{clip-path:none}.article-cover:after{content:none}.toc{top:calc(var(--header-height) + 1rem);max-height:calc(100vh - var(--header-height) - 2rem);font-size:var(--text-meta);display:none;position:sticky;overflow:auto}.toc p{margin:0 0 var(--space-2)}.toc ol{margin:0;padding:0;list-style:none}.toc li{margin:.35rem 0}.toc a{color:var(--muted);text-decoration:none}.toc a:hover{color:var(--link)}.toc .depth-3{padding-left:.8rem}.toc-mobile{margin-bottom:var(--space-5);border:1px solid var(--border);background:var(--surface);padding:.6rem .9rem;display:block}.toc-mobile summary{cursor:pointer;letter-spacing:.12em;text-transform:uppercase;font-size:var(--text-tag)}.author-card{gap:var(--space-5);margin:var(--space-8) 0 var(--space-7);padding:var(--space-5);border:1px solid var(--border);background:var(--surface);flex-wrap:wrap;display:flex}.author-card article{gap:var(--space-4);align-items:center;min-width:14rem;display:flex}.author-card img{object-fit:cover;border-radius:50%;width:4.5rem;height:4.5rem}.author-card p{margin:0;font-size:1.25rem;font-weight:500}.author-card .kicker{margin-bottom:var(--space-1);display:block}.author-card a{color:inherit;text-decoration:none}.author-card a:hover{color:var(--link)}.related,.post-nav{width:100%;padding-left:max(var(--gutter), calc((100% - var(--content)) / 2));padding-right:max(var(--gutter), calc((100% - var(--content)) / 2));margin-left:0;margin-right:0}.related{background:var(--surface);border-top:4px solid var(--ink);padding-top:var(--space-8);padding-bottom:var(--space-6);margin-top:0}html[data-theme=dark] .related,html[data-theme=dark] .post-nav{border-top-color:var(--iris)}.related h2{font-size:var(--text-h2);margin-bottom:var(--space-4)}.post-nav{gap:var(--space-5);padding-top:var(--space-7);padding-bottom:var(--space-8);border-top:4px solid var(--ink);grid-template-columns:1fr;margin-top:0;margin-bottom:0;display:grid}.post-nav a{color:inherit;text-decoration:none}.post-nav a:hover{color:var(--link)}.post-nav p{color:var(--muted);font-size:var(--text-tag);letter-spacing:.15em;text-transform:uppercase;margin:0}.post-nav .next{text-align:left}.youtube-facade{background:var(--black);cursor:pointer;aspect-ratio:16/9;border:0;width:100%;padding:0;display:block;position:relative}.youtube-facade img{object-fit:cover;width:100%;height:100%;margin:0}.youtube-facade span{background:var(--scarlet);color:var(--white);font-size:var(--text-tag);letter-spacing:.15em;text-transform:uppercase;padding:.7rem .9rem;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}@container page (width>=50rem){.article-cover{--cover-height:20rem}.post-nav{grid-template-columns:1fr 1fr}.post-nav .next{text-align:right}}@container page (width>=68.75rem){.article-layout{grid-template-columns:minmax(0, var(--measure)) 15rem}.toc{display:block}.toc-mobile{display:none}}
+</style><link rel="stylesheet" href="/_astro/Base.rGuGVuNo.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Bedrock Tech Blog"><img alt="" src="/images/common/br-site-logo.jpg"><span class="brand-name">Bedrock Tech blog</span></a><button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"></path></svg><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6 18 18M18 6 6 18"></path></svg></button><nav class="site-nav" id="site-nav" aria-label="Sections"><a href="/">Articles</a><a href="/talks/">Talks</a><a href="/tags/">Topics</a><a href="/oss/">Open source</a><a href="https://bedrockstreaming.com/career/">Jobs</a></nav><div class="header-actions"><button class="search-trigger" id="search-open" type="button" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M16 16.5 20 20.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><span>Search</span><kbd class="key">⌘K</kbd></button><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme"><svg class="icon-system" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"></rect><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 20h8M12 16v4"></path></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"></circle><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"></path></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.5 3.1a8.5 8.5 0 1 0 6.4 13.3A7 7 0 0 1 14.5 3.1Z"></path></svg></button></div></header><div class="shell" id="content"><div class="article-layout"><header class="article-head"><ul class="chips"><li><a class="chip" href="/tags/#data">Data</a></li><li><a class="chip" href="/tags/#platform">Platform</a></li><li><a class="chip" href="/tags/#architecture">Architecture</a></li><li><a class="chip" href="/tags/#performance">Performance</a></li></ul><h1 class="title" style="view-transition-name:title-2026-11-30-from-materialized-views-to-streaming-tables">From materialized views to streaming tables: cheaper, and finally correct</h1><p class="lede">Our video consumption pipeline recomputed its full history on every run. Moving it from materialized views to streaming tables with CDC cut its compute costs by about 90%, and fixed data quality bugs hidden in a GROUP BY.</p><p class="meta"><a href="https://www.linkedin.com/in/marisafernandes-dataengineer/">Marisa Fernandes</a><time datetime="2026-11-30">November 30, 2026</time><span class="lang">en</span><span>9 min</span></p><div class="cover article-cover" style="--g1:#000000;--g2:#3402F0;view-transition-name:cover-2026-11-30-from-materialized-views-to-streaming-tables"><p class="echo" aria-hidden="true">From</p></div></header><article data-pagefind-body><details class="toc-mobile"><summary>On this page</summary><ol><li class="depth-2"><a href="#the-starting-point">The starting point</a></li><li class="depth-2"><a href="#why-it-cost-so-much">Why it cost so much</a></li><li class="depth-2"><a href="#the-bug-hidden-in-the-group-by">The bug hidden in the GROUP BY</a></li><li class="depth-2"><a href="#the-new-design-three-layers-and-cdc">The new design: three layers and CDC</a></li><li class="depth-3"><a href="#layer-1-read-only-what-is-new">Layer 1: read only what is new</a></li><li class="depth-3"><a href="#layer-2-enrich-each-event-dont-group">Layer 2: enrich each event, don’t group</a></li><li class="depth-3"><a href="#layer-3-join-once-before-the-fan-out">Layer 3: join once, before the fan-out</a></li><li class="depth-3"><a href="#purpose-tables-let-cdc-keep-the-latest-state">Purpose tables: let CDC keep the latest state</a></li><li class="depth-3"><a href="#how-we-validated-it">How we validated it</a></li><li class="depth-2"><a href="#the-results">The results</a></li><li class="depth-2"><a href="#what-we-traded">What we traded</a></li><li class="depth-2"><a href="#what-we-learned">What we learned</a></li></ol></details><div class="prose"><p>One of our data pipelines was paying to recompute its whole history every time it ran.
+It turns raw video viewing events into one row per viewing session. Several teams use
+those rows: analytics, ad targeting, personalisation, and internal reporting.</p>
+<p>The pipeline ran on Databricks, as a Delta Live Tables (DLT) pipeline (now called
+Lakeflow Spark Declarative Pipelines) built on materialized views. It ran. But each run read the entire table history, grouped it,
+and wrote it back. The bill grew with the history, not with the new data.</p>
+<p>We moved it to streaming tables with change data capture (CDC). The compute costs
+of the pipeline dropped by about 90%. And along the way, we found that the old design was not only
+expensive. It was also producing wrong data.</p>
+<p>This article explains what we changed, why it was cheaper, and what we gave up in
+return.</p>
+<!--more-->
+<h2 id="the-starting-point">The starting point<a href="#the-starting-point" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<p>The pipeline reads a silver table of consumption events. Each event says that a device
+is playing a video, at a given position, with the consent the user has given. A single
+viewing session produces many events.</p>
+<p>The business rule is simple: <strong>one row per session and per day, with the latest state
+of that session</strong>.</p>
+<p>The first version implemented this rule with a <code>GROUP BY</code>. Two “global” tables grouped
+all events by session and day, and wrapped more than 40 columns in <code>MAX()</code> or <code>MIN()</code>:</p>
+<figure class="code-block"><figcaption class="code-bar"><span class="code-name">sql</span><button class="code-copy" type="button">Copy</button></figcaption><pre class="astro-code bedrock" style="background-color:#000000;color:#FAF8F8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#50F1D7">SELECT</span></span>
+<span class="line"><span style="color:#FAF8F8">  max(event_id) </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> event_id,</span></span>
+<span class="line"><span style="color:#FAF8F8">  min(cast(event_time </span><span style="color:#50F1D7">AS</span><span style="color:#50F1D7"> TIMESTAMP</span><span style="color:#FAF8F8">)) </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> first_event_time,</span></span>
+<span class="line"><span style="color:#FAF8F8">  max(cast(event_time </span><span style="color:#50F1D7">AS</span><span style="color:#50F1D7"> TIMESTAMP</span><span style="color:#FAF8F8">)) </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> last_event_time,</span></span>
+<span class="line"><span style="color:#FAF8F8">  max(device_id) </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> device_id,</span></span>
+<span class="line"><span style="color:#FAF8F8">  max(account_id) </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> account_id,</span></span>
+<span class="line"><span style="color:#FAF8F8">  content_session_id </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> session_id,</span></span>
+<span class="line"><span style="color:#8A8A8A;font-style:italic">  -- ... 30+ more MAX() aggregations ...</span></span>
+<span class="line"><span style="color:#FAF8F8">  max(clip.media) </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> media</span></span>
+<span class="line"><span style="color:#50F1D7">FROM</span><span style="color:#FAF8F8"> content_consumption_with_consent_silver </span><span style="color:#50F1D7">AS</span><span style="color:#50F1D7"> session</span></span>
+<span class="line"><span style="color:#50F1D7">  LEFT JOIN</span><span style="color:#FAF8F8"> clip_bronze </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> clip </span><span style="color:#50F1D7">ON</span><span style="color:#FAF8F8"> ...</span></span>
+<span class="line"><span style="color:#50F1D7">  LEFT JOIN</span><span style="color:#FAF8F8"> program </span><span style="color:#50F1D7">ON</span><span style="color:#FAF8F8"> ...</span></span>
+<span class="line"><span style="color:#50F1D7">  LEFT JOIN</span><span style="color:#FAF8F8"> video_publication </span><span style="color:#50F1D7">ON</span><span style="color:#FAF8F8"> ...</span></span>
+<span class="line"><span style="color:#50F1D7">GROUP BY</span></span>
+<span class="line"><span style="color:#FAF8F8">  session.content_session_id,</span></span>
+<span class="line"><span style="color:#FAF8F8">  CAST(from_unixtime(session.session_create_date) </span><span style="color:#50F1D7">AS</span><span style="color:#50F1D7"> DATE</span><span style="color:#FAF8F8">)</span></span></code></pre></figure>
+<p>Why a <code>GROUP BY</code> with <code>MAX()</code> in the first place? The pipeline was a one-to-one
+migration of our previous generation of pipelines.
+The <code>GROUP BY</code> with <code>MAX()</code> came from there, where it was a deliberate choice: a session
+counted as consented if any of its events had consent. But the old job processed one
+day at a time. Our materialized views had no such limit, so every refresh grouped the
+whole history. We copied the logic, and lost the one thing that kept it cheap.</p>
+<p>From these global tables, the pipeline fanned out to one table per purpose: analytics,
+ad targeting, personalisation, consent-exempted uses, and three internal tables. Two of
+the internal tables also joined a program tagging table. Each of them did this join on
+its own.</p>
+<div class="mermaid">
+flowchart TD
+    S[Silver consumption events] --> G1[Global table A<br>GROUP BY + 40 MAX columns<br>3 joins]
+    S --> G2[Global table B<br>same logic, duplicated]
+    G1 --> P1[analytics]
+    G1 --> P2[ad targeting]
+    G1 --> P3[personalisation]
+    G1 --> P4[exempted]
+    G2 --> I1[internal]
+    G2 --> I2[internal advanced<br>+ tag join]
+    G2 --> I3[internal analytics advanced<br>+ tag join]
+</div>
+<p>Every table after the silver source was a materialized view.</p>
+<h2 id="why-it-cost-so-much">Why it cost so much<a href="#why-it-cost-so-much" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<p>Databricks can refresh a materialized view incrementally, but only on serverless
+compute, and only when the query and its sources meet a list of conditions. Even then,
+a cost model decides at each run whether an incremental refresh is worth it. On classic
+compute, a materialized view is always fully recomputed
+(<a href="https://docs.databricks.com/aws/en/optimizations/incremental-refresh">Databricks documentation</a>).</p>
+<p>Our pipeline ran on classic compute for most of its life. When we moved it to
+serverless, every table with these aggregations still ran in <strong>full recompute</strong> mode.
+Each run re-read the whole history, grouped it again, and rewrote the result.</p>
+<p>So the cost had four causes:</p>
+<ul>
+<li><strong>Full recompute.</strong> Every run processed all historical data, not only the new events.</li>
+<li><strong>Heavy aggregations.</strong> Grouping on 40+ columns across the full history uses a lot of
+memory and shuffle.</li>
+<li><strong>Duplicated work.</strong> The two global tables had the same logic. Their outputs were
+identical, because the data that should have made them differ did not exist yet.</li>
+<li><strong>Joins after the fan-out.</strong> The program tagging join ran twice per run, once in each
+advanced table.</li>
+</ul>
+<h2 id="the-bug-hidden-in-the-group-by">The bug hidden in the GROUP BY<a href="#the-bug-hidden-in-the-group-by" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<p>When we looked at the query closely, we found something worse than cost. <code>MAX()</code> does
+not mean “latest”. It means “biggest”. For many columns, the two happen to match. For
+some, they don’t.</p>
+<ol>
+<li><strong>Rewinding a video.</strong> A user watches up to minute 40, then goes back to minute 10.
+The latest position is minute 10. <code>MAX()</code> keeps minute 40. The table said the user
+was further into the video than they were.</li>
+</ol>
+<p>So the goal changed. We did not only want a cheaper pipeline. We wanted one that keeps
+the <strong>latest</strong> state of a session, and can <strong>remove</strong> a row when the latest state says
+so.</p>
+<h2 id="the-new-design-three-layers-and-cdc">The new design: three layers and CDC<a href="#the-new-design-three-layers-and-cdc" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<p>The new pipeline has three layers, all built on streaming tables.</p>
+<div class="mermaid">
+flowchart TD
+    S[Silver consumption events] -->|readStream| L1[Layer 1: source<br>streaming table]
+    L1 -->|readStream| L2[Layer 2: enriched<br>no GROUP BY<br>stream-static joins]
+    L2 -->|CDC| P1[analytics]
+    L2 -->|CDC| P2[ad targeting]
+    L2 -->|CDC| P3[personalisation]
+    L2 -->|CDC| P4[exempted]
+    L2 -->|CDC| I1[internal]
+    L2 -->|readStream| L3[Layer 3: refined<br>single tag join]
+    L3 -->|CDC| I2[internal advanced]
+    L3 -->|CDC| I3[internal analytics advanced]
+</div>
+<h3 id="layer-1-read-only-what-is-new">Layer 1: read only what is new<a href="#layer-1-read-only-what-is-new" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>The first layer is a streaming table on top of the silver events. A streaming table
+keeps a checkpoint. Each run reads only the events that arrived since the last run.</p>
+<p>The source is append-only for our purposes, so we read it with <code>skipChangeCommits</code>.
+This tells the stream to ignore commits that update or delete rows in the source,
+instead of failing on them.</p>
+<h3 id="layer-2-enrich-each-event-dont-group">Layer 2: enrich each event, don’t group<a href="#layer-2-enrich-each-event-dont-group" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>The enriched layer keeps the same joins as before (clip, program, video publication),
+but it drops the <code>GROUP BY</code>. Each event keeps its own values:</p>
+<figure class="code-block"><figcaption class="code-bar"><span class="code-name">sql</span><button class="code-copy" type="button">Copy</button></figcaption><pre class="astro-code bedrock" style="background-color:#000000;color:#FAF8F8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#50F1D7">SELECT</span></span>
+<span class="line"><span style="color:#FAF8F8">  event_id,</span></span>
+<span class="line"><span style="color:#FAF8F8">  CAST(from_unixtime(session.session_create_date) </span><span style="color:#50F1D7">AS</span><span style="color:#50F1D7"> TIMESTAMP</span><span style="color:#FAF8F8">) </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> first_event_time,</span></span>
+<span class="line"><span style="color:#FAF8F8">  CAST(event_time </span><span style="color:#50F1D7">AS</span><span style="color:#50F1D7"> TIMESTAMP</span><span style="color:#FAF8F8">) </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> last_event_time,</span></span>
+<span class="line"><span style="color:#FAF8F8">  COALESCE(device_id, home_id) </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> device_id,</span></span>
+<span class="line"><span style="color:#FAF8F8">  account_id,</span></span>
+<span class="line"><span style="color:#FAF8F8">  content_session_id </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> session_id,</span></span>
+<span class="line"><span style="color:#8A8A8A;font-style:italic">  -- ... direct column mappings, no aggregation ...</span></span>
+<span class="line"><span style="color:#FAF8F8">  clip.media </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> media,</span></span>
+<span class="line"><span style="color:#FAF8F8">  CAST(from_unixtime(session.session_create_date) </span><span style="color:#50F1D7">AS</span><span style="color:#50F1D7"> DATE</span><span style="color:#FAF8F8">) </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> d_date</span></span>
+<span class="line"><span style="color:#50F1D7">FROM</span><span style="color:#50F1D7"> session</span></span>
+<span class="line"><span style="color:#50F1D7">  LEFT JOIN</span><span style="color:#FAF8F8"> clip_bronze </span><span style="color:#50F1D7">AS</span><span style="color:#FAF8F8"> clip </span><span style="color:#50F1D7">ON</span><span style="color:#FAF8F8"> ...</span></span>
+<span class="line"><span style="color:#50F1D7">  LEFT JOIN</span><span style="color:#FAF8F8"> program </span><span style="color:#50F1D7">ON</span><span style="color:#FAF8F8"> ...</span></span>
+<span class="line"><span style="color:#50F1D7">  LEFT JOIN</span><span style="color:#FAF8F8"> video_publication </span><span style="color:#50F1D7">ON</span><span style="color:#FAF8F8"> ...</span></span>
+<span class="line"><span style="color:#8A8A8A;font-style:italic">-- no GROUP BY</span></span></code></pre></figure>
+<p>The joins are now <strong>stream-static joins</strong>. The stream side is the new events. The
+static side is the reference tables, read in full at each micro-batch. Only the new
+events are joined, not the whole history.</p>
+<p>The first event time no longer needs a <code>MIN()</code>. We take it from the session creation
+date, which every event already carries.</p>
+<p>This single table replaces both global tables. They had the same logic and produced the
+same output, so there was no reason to keep two. The internal tables now read from the
+same enriched layer as the purpose tables.</p>
+<h3 id="layer-3-join-once-before-the-fan-out">Layer 3: join once, before the fan-out<a href="#layer-3-join-once-before-the-fan-out" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>Only two tables need the program tags. So the tag join moved into its own layer, after
+the enriched layer and before those two tables. It now runs once per run instead of
+twice. The struct it builds is defined in one place, so the two tables can no longer
+drift apart.</p>
+<p>The general rule we applied: <strong>do expensive work before the fan-out, not after it</strong>.</p>
+<h3 id="purpose-tables-let-cdc-keep-the-latest-state">Purpose tables: let CDC keep the latest state<a href="#purpose-tables-let-cdc-keep-the-latest-state" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>This is where “one row per session and per day, with the latest state” is now
+implemented. Each purpose table is a streaming table fed by an auto CDC flow:</p>
+<figure class="code-block"><figcaption class="code-bar"><span class="code-name">python</span><button class="code-copy" type="button">Copy</button></figcaption><pre class="astro-code bedrock" style="background-color:#000000;color:#FAF8F8; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#FAF8F8">dlt.create_streaming_table(</span></span>
+<span class="line"><span style="color:#FAF8F8">    name</span><span style="color:#50F1D7">=</span><span style="color:#FAF8F8">TARGET_TABLE,</span></span>
+<span class="line"><span style="color:#FAF8F8">    partition_cols</span><span style="color:#50F1D7">=</span><span style="color:#FAF8F8">[</span><span style="color:#FAF8F8">"</span><span style="color:#FD4D26">d_date</span><span style="color:#FAF8F8">"</span><span style="color:#FAF8F8">],</span></span>
+<span class="line"><span style="color:#FAF8F8">    table_properties</span><span style="color:#50F1D7">=</span><span style="color:#FAF8F8">TABLE_PROPERTIES,</span></span>
+<span class="line"><span style="color:#FAF8F8">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FAF8F8">dlt.create_auto_cdc_flow(</span></span>
+<span class="line"><span style="color:#FAF8F8">    target</span><span style="color:#50F1D7">=</span><span style="color:#FAF8F8">TARGET_TABLE,</span></span>
+<span class="line"><span style="color:#FAF8F8">    source</span><span style="color:#50F1D7">=</span><span style="color:#FAF8F8">SOURCE_TABLE,</span></span>
+<span class="line"><span style="color:#FAF8F8">    keys</span><span style="color:#50F1D7">=</span><span style="color:#FAF8F8">[</span><span style="color:#FAF8F8">"</span><span style="color:#FD4D26">session_id</span><span style="color:#FAF8F8">"</span><span style="color:#FAF8F8">, </span><span style="color:#FAF8F8">"</span><span style="color:#FD4D26">d_date</span><span style="color:#FAF8F8">"</span><span style="color:#FAF8F8">],</span></span>
+<span class="line"><span style="color:#FAF8F8">    sequence_by</span><span style="color:#50F1D7">=</span><span style="color:#FAF8F8">"</span><span style="color:#FD4D26">last_event_time</span><span style="color:#FAF8F8">"</span><span style="color:#FAF8F8">,</span></span>
+<span class="line"><span style="color:#FAF8F8">    apply_as_deletes</span><span style="color:#50F1D7">=</span><span style="color:#FAF8F8">expr(</span><span style="color:#FAF8F8">"</span><span style="color:#FD4D26">not(adtargeting = TRUE) or adtargeting is null</span><span style="color:#FAF8F8">"</span><span style="color:#FAF8F8">),</span></span>
+<span class="line"><span style="color:#FAF8F8">    stored_as_scd_type</span><span style="color:#50F1D7">=</span><span style="color:#E82577">1</span><span style="color:#FAF8F8">,</span></span>
+<span class="line"><span style="color:#FAF8F8">    ignore_null_updates</span><span style="color:#50F1D7">=</span><span style="color:#E82577">False</span><span style="color:#FAF8F8">,</span></span>
+<span class="line"><span style="color:#FAF8F8">    column_list</span><span style="color:#50F1D7">=</span><span style="color:#FAF8F8">TARGET_COLUMNS,</span></span>
+<span class="line"><span style="color:#FAF8F8">)</span></span></code></pre></figure>
+<p>Each parameter does one job:</p>
+<ul>
+<li><code>keys</code> defines what “one row” means: a session on a given day.</li>
+<li><code>sequence_by</code> defines what “latest” means: the event with the most recent event time
+wins. Events that arrive out of order are handled, because the order comes from the
+data, not from arrival time.</li>
+<li><code>stored_as_scd_type=1</code> overwrites the row. We keep the current state, not the history.</li>
+<li><code>apply_as_deletes</code> removes the row when the latest event matches a condition. For each
+purpose table, the condition is “consent for this purpose is not given”. A missing
+consent value counts as no consent: the row is deleted, not kept.</li>
+<li><code>ignore_null_updates=False</code> lets a null in a newer event overwrite the stored value.
+<code>MAX()</code> skipped nulls, so this looks like a risk. It is safe here because the key
+identifiers, such as <code>account_id</code> and <code>program_id</code>, are always filled on every event.</li>
+</ul>
+<p>With this, the rewind bug goes away. A rewind produces a newer event with a smaller
+position, and it replaces the row. Deletes work the same way: when the latest event has
+no consent for a purpose, the row leaves that table.</p>
+<h3 id="how-we-validated-it">How we validated it<a href="#how-we-validated-it" class="heading-anchor" aria-label="Link to this section"></a></h3>
+<p>We could not compare the old and new tables row by row. The new output was meant to
+differ, because the old one was wrong. So we validated against the source events
+instead. For each session we checked, we read all its events and confirmed that the
+row in the new table held the data of the latest event.</p>
+<h2 id="the-results">The results<a href="#the-results" class="heading-anchor" aria-label="Link to this section"></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th></th><th>Before (materialized views)</th><th>After (streaming + CDC)</th></tr></thead><tbody><tr><td>Processing model</td><td>Full recompute</td><td>Incremental</td></tr><tr><td>Data scanned per run</td><td>Whole history</td><td>New events only</td></tr><tr><td>Compute cost</td><td>Baseline</td><td>About 90% lower</td></tr><tr><td><code>GROUP BY</code> operations</td><td>Every run</td><td>None</td></tr><tr><td>Program tag joins</td><td>2 per run</td><td>1 per run</td></tr><tr><td>Refresh frequency</td><td>Limited by recompute time</td><td>Near real time</td></tr><tr><td>Video rewind</td><td>Wrong position (max)</td><td>Latest position</td></tr></tbody></table>
+<p>We then applied the same change to our audio listening pipeline, which had the same
+shape and the same problems.</p>
+<h2 id="what-we-traded">What we traded<a href="#what-we-traded" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<p>The new design is not free. These are the trade-offs we accepted.</p>
+<p><strong>More intermediate storage.</strong> The old global table was aggregated, so it was small.
+The new enriched and refined tables keep one row per event. They take more space. We
+accepted this because, for us, storage costs much less than the compute we saved.</p>
+<p><strong>Stream-static joins don’t look back.</strong> When a reference table changes, for example a
+program gets a new tag, the change applies only to events processed after it. Rows
+already written keep the old value. With full recompute, every run used the latest
+reference data for all rows. If a team needs corrected history, we have to run a
+targeted backfill.</p>
+<p><strong>Changes in the source are ignored.</strong> Because the first layer uses
+<code>skipChangeCommits</code>, an update or a delete in the silver table does not flow down. For
+our source this is fine, because it only receives new events. If that changes, this
+setting has to be revisited.</p>
+<p><strong>A full refresh is more expensive.</strong> A streaming table can be fully refreshed, but it
+then reprocesses the whole history once. This is a rare operation, not the normal run.
+But we plan for it when we change the logic of an upstream layer.</p>
+<h2 id="what-we-learned">What we learned<a href="#what-we-learned" class="heading-anchor" aria-label="Link to this section"></a></h2>
+<p><strong>Check the refresh mode, not only the query.</strong> A materialized view looks incremental
+from the outside. On serverless compute, the pipeline event log tells you whether each
+refresh was incremental or a full recompute. Ours were full recomputes, every time.</p>
+<p><strong><code>MAX()</code> is not “latest”.</strong> A <code>GROUP BY</code> with <code>MAX()</code> is a common way to deduplicate.
+It only works when bigger always means newer. As soon as a value can go down, like a
+video position, or switch off on any feature, it gives wrong answers. If the business
+rule says “latest”, use something that orders by time. Auto CDC with <code>sequence_by</code>
+does exactly that.</p>
+<p><strong>A new framework does not fix old logic.</strong> Moving to a declarative framework did not
+make our logic correct, and it did not make it incremental. It ran the same
+<code>GROUP BY</code> we gave it. A one-to-one migration is a good first step, but someone has to
+read the logic again afterwards.</p>
+<p><strong>Do the expensive work before the fan-out.</strong> If several tables need the same join,
+compute it once upstream and let them read the result.</p>
+<p><strong>Deletes are part of the design.</strong> A pipeline that can only add or update rows cannot
+follow a user who withdraws consent. With <code>apply_as_deletes</code>, removing a row is part of
+the normal flow, not a separate clean-up job.</p>
+<p>A cost optimization made us read the pipeline line by line. That is how we found the
+data quality bugs. In this case, the cheaper design and the correct design were the same.</p></div><section class="author-card"><article><img src="/images/avatar/m_fernandes.jpg" alt=""><p><span class="kicker">Author</span><a href="https://www.linkedin.com/in/marisafernandes-dataengineer/">Marisa Fernandes</a></p></article></section></article><nav class="toc" aria-label="On this page"><p class="kicker">On this page</p><ol><li class="depth-2"><a href="#the-starting-point">The starting point</a></li><li class="depth-2"><a href="#why-it-cost-so-much">Why it cost so much</a></li><li class="depth-2"><a href="#the-bug-hidden-in-the-group-by">The bug hidden in the GROUP BY</a></li><li class="depth-2"><a href="#the-new-design-three-layers-and-cdc">The new design: three layers and CDC</a></li><li class="depth-3"><a href="#layer-1-read-only-what-is-new">Layer 1: read only what is new</a></li><li class="depth-3"><a href="#layer-2-enrich-each-event-dont-group">Layer 2: enrich each event, don’t group</a></li><li class="depth-3"><a href="#layer-3-join-once-before-the-fan-out">Layer 3: join once, before the fan-out</a></li><li class="depth-3"><a href="#purpose-tables-let-cdc-keep-the-latest-state">Purpose tables: let CDC keep the latest state</a></li><li class="depth-3"><a href="#how-we-validated-it">How we validated it</a></li><li class="depth-2"><a href="#the-results">The results</a></li><li class="depth-2"><a href="#what-we-traded">What we traded</a></li><li class="depth-2"><a href="#what-we-learned">What we learned</a></li></ol></nav></div><section class="related"><h2 class="section-title">Related</h2><div class="teasers"><article class="teaser"><time class="teaser-date" datetime="2026-12-08">8 Dec 2026</time><h3 data-morph="title-2026-12-08-reinvent-2026-datadog-cost-per-token" data-morph-href="/2026/12/08/reinvent-2026-datadog-cost-per-token.html"><a href="/2026/12/08/reinvent-2026-datadog-cost-per-token.html">re:Invent 2026: how Datadog optimizes cost per token for GenAI at scale</a></h3></article><article class="teaser"><time class="teaser-date" datetime="2026-12-08">8 Dec 2026</time><h3 data-morph="title-2026-12-08-aws-reinvent-2026" data-morph-href="/2026/12/08/aws-reinvent-2026.html"><a href="/2026/12/08/aws-reinvent-2026.html">AWS re:Invent 2026: our notes from Las Vegas</a></h3></article><article class="teaser"><time class="teaser-date" datetime="2026-12-03">3 Dec 2026</time><h3 data-morph="title-2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents" data-morph-href="/2026/12/03/rewriting-a-gateway-from-php-to-go-with-agents.html"><a href="/2026/12/03/rewriting-a-gateway-from-php-to-go-with-agents.html">Rewriting our gateway from PHP to Go with agents</a></h3></article></div></section><nav class="post-nav" aria-label="More"><div><a href="/2026/11/10/acc-from-yaml-to-hcl-with-ai.html"><p>Previous</p><div data-morph="title-2026-11-10-acc-from-yaml-to-hcl-with-ai" data-morph-href="/2026/11/10/acc-from-yaml-to-hcl-with-ai.html">Our ad configuration moves to HCL, with AI as co-pilot</div></a></div><div class="next"><a href="/2026/12/03/rewriting-a-gateway-from-php-to-go-with-agents.html"><p>Next</p><div data-morph="title-2026-12-03-rewriting-a-gateway-from-php-to-go-with-agents" data-morph-href="/2026/12/03/rewriting-a-gateway-from-php-to-go-with-agents.html">Rewriting our gateway from PHP to Go with agents</div></a></div></nav></div><footer class="site-footer"><div class="footer-zones"><div class="footer-zone footer-brand"><p>The crazy happens in the backstage</p></div><div class="footer-zone"><h2>Read</h2><ul><li><a href="/">Articles</a></li><li><a href="/talks/">Talks</a></li><li><a href="/tags/">Topics</a></li></ul></div><div class="footer-zone"><h2>Studio</h2><ul><li><a href="https://bedrockstreaming.com/career/">Jobs</a></li><li><a href="/oss/">Open source</a></li><li><a href="/lft/">Last Friday Talks</a></li><li><a href="/meetups/">Meetups</a></li></ul></div><div class="footer-zone"><h2>Follow</h2><ul><li><a href="https://github.com/BedrockStreaming">GitHub</a></li><li><a href="https://www.linkedin.com/company/bedrock-streaming">LinkedIn</a></li><li><a href="https://www.youtube.com/channel/UCSwvTdCWHS6ulRaIqdk7lNw">YouTube</a></li><li><a href="/feed.xml">RSS</a></li></ul></div></div><div class="footer-bar"><span>Bedrock Tech Blog</span><span>Search with ⌘K</span></div></footer><dialog class="search-dialog" id="search-dialog" aria-label="Search"><div id="search"></div><p class="meta" id="search-fallback">The search index is generated when the site is built.</p></dialog><script src="/pagefind/pagefind-ui.js"></script><script type="module">var e=document.getElementById(`site-nav`),t=document.getElementById(`nav-toggle`),n=document.getElementById(`content`),r=document.querySelector(`.site-footer`),i=window.matchMedia(`(min-width: 50rem)`),a=a=>{if(!(t instanceof HTMLButtonElement))return;let o=a&&!i.matches;e?.classList.toggle(`is-open`,o),t.setAttribute(`aria-expanded`,o?`true`:`false`),t.setAttribute(`aria-label`,o?`Close menu`:`Open menu`),document.body.classList.toggle(`nav-open`,o),n?.toggleAttribute(`inert`,o),r?.toggleAttribute(`inert`,o)};t?.addEventListener(`click`,()=>{a(t.getAttribute(`aria-expanded`)!==`true`)}),e?.addEventListener(`click`,e=>{let t=e.target;t instanceof Element&&t.closest(`a`)&&setTimeout(()=>a(!1),0)}),document.addEventListener(`keydown`,e=>{if(e.key!==`Escape`||t?.getAttribute(`aria-expanded`)!==`true`)return;let n=document.getElementById(`search-dialog`);n instanceof HTMLDialogElement&&n.open||a(!1)}),i.addEventListener(`change`,()=>a(!1));var o=document.getElementById(`search-dialog`),s=()=>{if(!(o instanceof HTMLDialogElement))return;o.showModal();let e=document.getElementById(`search-fallback`);if(`PagefindUI`in window&&!o.dataset.ready){let t=window.PagefindUI;new t({element:`#search`,showSubResults:!0,showImages:!1,autofocus:!0}),o.dataset.ready=`true`,e?.remove()}o.querySelector(`input`)?.focus()};document.getElementById(`search-open`)?.addEventListener(`click`,s),document.addEventListener(`keydown`,e=>{(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()===`k`&&(e.preventDefault(),o instanceof HTMLDialogElement&&o.open?o.close():s())}),document.addEventListener(`click`,async e=>{let t=e.target;if(!(t instanceof Element))return;let n=t.closest(`.code-copy`);if(n instanceof HTMLButtonElement){let e=n.closest(`.code-block`)?.querySelector(`code`)?.innerText??``;await navigator.clipboard.writeText(e);let t=n.textContent;n.textContent=`Copied`,setTimeout(()=>{n.textContent=t},1500)}let r=t.closest(`[data-youtube]`);if(r instanceof HTMLButtonElement&&r.dataset.youtube){let e=document.createElement(`iframe`);e.src=`https://www.youtube-nocookie.com/embed/${r.dataset.youtube}?autoplay=1`,e.title=r.dataset.title||`YouTube video`,e.allow=`accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture`,e.allowFullscreen=!0,r.replaceWith(e)}});</script></body></html>
